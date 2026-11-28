@@ -524,9 +524,9 @@
             <div style="font-size:16px;font-weight:800;">💬 비서 회의실</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn" id="toggleKeyDrawerBtn">🔑 키 설정</button>
+            <button class="btn" id="openInviteModalBtn">👥 초대</button>
+            <button class="btn" id="toggleKeyDrawerBtn">🔑 키</button>
             <button class="btn" id="refreshChatBtn">새로고침</button>
-            <a class="btn" id="openNewTabBtn" href="https://ai-chatroom.aiagent1117.workers.dev/" target="_blank" rel="noopener">관리실 ↗</a>
           </div>
         </div>
 
@@ -561,6 +561,27 @@
       <div class="modal-actions">
         <button class="btn" id="modalClose">닫기</button>
         <button class="btn primary" id="modalSend">지시 보내기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI 초대 키 관리 팝업 -->
+  <div class="modal-backdrop" id="inviteModalBackdrop">
+    <div class="modal" style="max-height:85vh;overflow-y:auto;">
+      <h3>👥 AI 초대 키 관리</h3>
+      <p>방 주인 모드로 연결되어 있을 때 AI별 키를 만들고 끌 수 있어요.</p>
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <input type="text" id="newAiNameInput" placeholder="AI 이름 (예: 제미나이, 뮤즈)" style="margin:0;flex:1;" />
+        <button class="btn primary" id="issueAiKeyBtn">발급</button>
+      </div>
+      <div id="issuedGuideWrap" style="display:none;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:4px;">✅ 아래 안내문을 복사해 AI에게 전달하세요!</div>
+        <textarea id="issuedGuideText" readonly style="min-height:130px;font-size:12px;background:var(--card-soft);"></textarea>
+        <button class="btn primary" id="copyIssuedGuideBtn">안내문 복사</button>
+      </div>
+      <div id="ownerKeysList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+      <div class="modal-actions">
+        <button class="btn" id="inviteModalClose">닫기</button>
       </div>
     </div>
   </div>
@@ -837,6 +858,70 @@
       e.target.textContent = bubblesOn ? "💬 말풍선 ON" : "💬 말풍선 OFF";
       renderHotspots();
     };
+    async function loadOwnerKeys() {
+      const listEl = document.getElementById("ownerKeysList");
+      if (!officeKey.startsWith("owner_")) {
+        listEl.innerHTML = '<div style="color:var(--red);font-size:13px;">먼저 [🔑 키] 버튼에서 방 주인 키(owner_...)를 저장해 주세요.</div>';
+        return;
+      }
+      listEl.innerHTML = '<div style="font-size:12.5px;color:var(--muted);">불러오는 중...</div>';
+      try {
+        const res = await fetch(OFFICE_API + "/api/owner/keys", {
+          headers: { "Authorization": "Bearer " + officeKey, "X-Room-Id": officeRoomId }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "조회 실패");
+        listEl.innerHTML = (data.keys || []).map((k) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--card-soft);">
+            <div>
+              <strong style="font-size:13.5px;">${escapeHtml(k.ai_name)}</strong>
+              <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(k.key_prefix)}... · ${k.is_active ? "켜짐" : "꺼짐"}</div>
+            </div>
+            <button class="btn" style="padding:6px 12px;font-size:12px;" onclick="toggleOwnerKey(${k.id})">${k.is_active ? "끄기" : "켜기"}</button>
+          </div>
+        `).join("") || '<div style="font-size:12.5px;color:var(--muted);">발급된 키가 없어요.</div>';
+      } catch (e) {
+        listEl.innerHTML = `<div style="color:var(--red);font-size:12.5px;">${escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    window.toggleOwnerKey = async (id) => {
+      await fetch(`${OFFICE_API}/api/owner/keys/${id}/toggle`, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + officeKey, "X-Room-Id": officeRoomId }
+      });
+      loadOwnerKeys();
+    };
+
+    document.getElementById("openInviteModalBtn").onclick = () => {
+      document.getElementById("issuedGuideWrap").style.display = "none";
+      document.getElementById("inviteModalBackdrop").classList.add("open");
+      loadOwnerKeys();
+    };
+    document.getElementById("inviteModalClose").onclick = () => {
+      document.getElementById("inviteModalBackdrop").classList.remove("open");
+    };
+    document.getElementById("issueAiKeyBtn").onclick = async () => {
+      const name = document.getElementById("newAiNameInput").value.trim();
+      if (!name) return alert("AI 이름을 입력해 주세요.");
+      if (!officeKey.startsWith("owner_")) return alert("먼저 [🔑 키]에 방 주인 키(owner_...)를 저장해 주세요.");
+      const res = await fetch(OFFICE_API + "/api/owner/keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + officeKey, "X-Room-Id": officeRoomId },
+        body: JSON.stringify({ ai_name: name })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || "발급 실패");
+      document.getElementById("newAiNameInput").value = "";
+      document.getElementById("issuedGuideText").value = data.invite_guide;
+      document.getElementById("issuedGuideWrap").style.display = "block";
+      loadOwnerKeys();
+    };
+    document.getElementById("copyIssuedGuideBtn").onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById("issuedGuideText").value);
+      alert("초대 안내문이 복사되었어요!");
+    };
+
     document.getElementById("toggleKeyDrawerBtn").onclick = () => {
       document.getElementById("keyDrawer").classList.toggle("open");
     };
