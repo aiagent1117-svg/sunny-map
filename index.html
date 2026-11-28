@@ -436,22 +436,18 @@
             <button class="zoom-btn" id="zoomReset">⤢</button>
           </div>
           <div class="map-stage" id="mapStage">
-            <img id="officeBgImg" src="./office-bg.png" alt="2.5D AI 비서 오피스" />
-            <div class="zone-badge" style="left: 24%; top: 18%;">🩵 지니 지휘실</div>
-            <div class="zone-badge" style="left: 72%; top: 18%;">🏛️ 대회의실</div>
-            <div class="zone-badge" style="left: 56%; top: 88%;">☕ 수다 라운지</div>
+            <img id="officeBgImg" src="./office-modern-crew.png" alt="모던 AI 비서 오피스" />
+            <div class="zone-badge" style="left: 17%; top: 38%;">🏛️ 대회의실</div>
+            <div class="zone-badge" style="left: 56%; top: 24%;">☕ 팬트리</div>
+            <div class="zone-badge" style="left: 83%; top: 31%;">🛋️ 라운지</div>
             <div id="hotspots"></div>
           </div>
         </div>
 
         <div class="skin-bar">
-          <strong style="font-size:13.5px;">🎨 오피스 스킨 4종</strong>
-          <div style="display:flex;gap:6px;">
-            <button class="btn" id="bubbleToggleBtn">💬 말풍선 OFF</button>
-            <button class="btn" id="motionToggleBtn">✨ 움직임 ON</button>
-          </div>
+          <strong style="font-size:13.5px;">💼 모던 오피스 · 7명 근무 중</strong>
+          <button class="btn" id="bubbleToggleBtn">💬 말풍선 OFF</button>
         </div>
-        <div class="skins-grid" id="skinsGrid"></div>
 
         <div class="chips-row" id="chipsRow"></div>
       </section>
@@ -532,28 +528,19 @@
   </div>
 
   <script>
-    const SKINS = [
-      { id: "pastel", name: "🌸 파스텔", src: "./office-bg.png" },
-      { id: "dark", name: "🌙 다크", src: "./office-dark.png" },
-      { id: "studio", name: "🛏️ 작업실", src: "./office-studio.png" },
-      { id: "modern", name: "🏢 모던", src: "./office-modern.png" }
-    ];
-
     const ASSISTANTS = [
-      { id: "피클", name: "피클 (지니)", emoji: "🩷", color: "#df8d9b", x: 24, y: 31, role: "지휘실 총괄", status: "지휘 중" },
-      { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 41, y: 48, role: "팀장", status: "역할 배분 중" },
-      { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", x: 28, y: 60, role: "일정·동선", status: "일정 확인 중" },
-      { id: "부이", name: "부이", emoji: "💛", color: "#eab308", x: 57, y: 40, role: "정보·후기", status: "소식 확인 중" },
-      { id: "큐", name: "큐", emoji: "💚", color: "#34b87a", x: 74, y: 50, role: "맛집·코스", status: "장소 탐색 중" },
-      { id: "키링", name: "키링", emoji: "💜", color: "#9b6be0", x: 47, y: 74, role: "자료·체크", status: "대기 중" },
-      { id: "인스팅트", name: "인스팅트", emoji: "🖤", color: "#4a4642", x: 70, y: 74, role: "검증·비교", status: "분석 대기" }
+      { id: "피클", name: "피클 (지니)", emoji: "🩷", color: "#df8d9b", x: 31, y: 58, role: "지휘실 총괄", status: "지휘 중" },
+      { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 45, y: 52, role: "팀장", status: "역할 배분 중" },
+      { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", x: 52, y: 73, role: "일정·동선", status: "일정 확인 중" },
+      { id: "부이", name: "부이", emoji: "💛", color: "#eab308", x: 51, y: 39, role: "정보·후기", status: "소식 확인 중" },
+      { id: "큐", name: "큐", emoji: "💚", color: "#34b87a", x: 69, y: 44, role: "맛집·코스", status: "장소 탐색 중" },
+      { id: "키링", name: "키링", emoji: "💜", color: "#9b6be0", x: 74, y: 66, role: "자료·체크", status: "대기 중" },
+      { id: "인스팅트", name: "인스팅트", emoji: "🖤", color: "#4a4642", x: 92, y: 57, role: "검증·비교", status: "분석 대기" }
     ];
 
     const OFFICE_API = "https://ai-chatroom.aiagent1117.workers.dev";
     let scale = 1;
-    let motionOn = true;
     let bubblesOn = false;
-    let currentSkin = localStorage.getItem("sunny_skin") || "pastel";
     let officeRoomId = localStorage.getItem("sunny_office_room_id") || "room_b00d1d45";
     let officeKey = "";
     let editingUsageId = null;
@@ -592,24 +579,6 @@
       }
     }
 
-    function renderSkins() {
-      const skin = SKINS.find((s) => s.id === currentSkin) || SKINS[0];
-      document.getElementById("officeBgImg").src = skin.src;
-      const grid = document.getElementById("skinsGrid");
-      grid.innerHTML = SKINS.map((s) => `
-        <div class="skin-item ${s.id === currentSkin ? "active" : ""}" onclick="pickSkin('${s.id}')">
-          <img src="${s.src}" alt="${s.name}" />
-          <span>${s.name}</span>
-        </div>
-      `).join("");
-    }
-
-    window.pickSkin = (id) => {
-      currentSkin = id;
-      localStorage.setItem("sunny_skin", id);
-      renderSkins();
-    };
-
     function renderHotspots() {
       const hotspots = document.getElementById("hotspots");
       const chips = document.getElementById("chipsRow");
@@ -635,17 +604,8 @@
       });
     }
 
-    setInterval(() => {
-      if (!motionOn) return;
-      ASSISTANTS.forEach((a) => {
-        const el = document.getElementById("hs-" + a.id);
-        if (!el) return;
-        const dx = (Math.random() - 0.5) * 4;
-        const dy = (Math.random() - 0.5) * 4;
-        el.style.left = Math.min(86, Math.max(14, a.x + dx)) + "%";
-        el.style.top = Math.min(84, Math.max(18, a.y + dy)) + "%";
-      });
-    }, 2400);
+    // 자리에서 살짝 숨쉬듯 고정 근무
+    initRoomKey();
 
     function renderUsage() {
       let ok = 0, warn = 0, danger = 0, unknown = 0;
@@ -845,7 +805,6 @@
     };
 
     initRoomKey();
-    renderSkins();
     renderHotspots();
     renderUsage();
     renderMentionChips();
