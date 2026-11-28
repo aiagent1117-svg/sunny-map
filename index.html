@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>써니님의 AI 비서 오피스 맵</title>
+  <title>써니님의 AI 비서 오피스</title>
   <style>
     :root {
       --bg: #f6f2ec;
@@ -14,8 +14,12 @@
       --muted: #7b6f63;
       --pink: #df8d9b;
       --pink-dark: #c96e7e;
-      --green: #2fa36b;
+      --green: #22a063;
       --green-bg: #e7f7ef;
+      --amber: #d98218;
+      --amber-bg: #fef5e7;
+      --red: #d14343;
+      --red-bg: #fdecec;
       --shadow: 0 8px 24px rgba(43, 36, 29, 0.08);
     }
     * { box-sizing: border-box; }
@@ -27,29 +31,45 @@
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
-    .wrap {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 20px 16px 48px;
+    .wrap { max-width: 780px; margin: 0 auto; padding: 18px 16px 56px; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+    header h1 { margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    header p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 18px;
+      margin-bottom: 14px;
     }
-    header h1 {
-      margin: 0 0 6px;
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    header p {
-      margin: 0 0 16px;
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 8px;
+      border-radius: 13px;
+      font-size: 13.5px;
+      font-weight: 700;
       color: var(--muted);
-      font-size: 14px;
+      cursor: pointer;
     }
+    .tab-btn.active {
+      background: var(--pink);
+      color: #fff;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
     .top-btn {
       width: 100%;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 13px 18px;
-      font-size: 15px;
+      padding: 12px 18px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--text);
       display: flex;
@@ -58,9 +78,8 @@
       gap: 8px;
       cursor: pointer;
       box-shadow: 0 2px 10px rgba(43, 36, 29, 0.04);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .top-btn:active { transform: scale(0.99); }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -76,7 +95,6 @@
       border-radius: 18px;
       overflow: hidden;
       background: #2b221b;
-      touch-action: pan-x pan-y;
     }
     .map-stage {
       position: relative;
@@ -91,7 +109,6 @@
       object-fit: cover;
       display: block;
       user-select: none;
-      -webkit-user-drag: none;
     }
     .zoom-controls {
       position: absolute;
@@ -109,12 +126,11 @@
       border: 1px solid rgba(255,255,255,0.7);
       background: rgba(255, 255, 255, 0.92);
       color: var(--text);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       display: grid;
       place-items: center;
       cursor: pointer;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.18);
     }
     .zone-badge {
       position: absolute;
@@ -125,7 +141,6 @@
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
-      backdrop-filter: blur(6px);
       pointer-events: none;
       z-index: 6;
       white-space: nowrap;
@@ -139,6 +154,7 @@
       flex-direction: column;
       align-items: center;
       gap: 4px;
+      transition: left 1.8s ease-in-out, top 1.8s ease-in-out;
     }
     .bubble-tag {
       background: rgba(255, 255, 255, 0.95);
@@ -153,33 +169,44 @@
       display: flex;
       align-items: center;
       gap: 5px;
-      max-width: 170px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: transform 0.15s ease;
     }
-    .hotspot:hover .bubble-tag { transform: translateY(-2px) scale(1.03); }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
     .pulse {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: 2px solid rgba(255,255,255,0.85);
-      background: rgba(255,255,255,0.2);
-      box-shadow: 0 0 0 4px rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.22);
     }
-    .chips-row {
+
+    .skin-bar {
       display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 8px;
-      overflow-x: auto;
-      padding: 12px 2px 4px;
-      scrollbar-width: none;
+      margin: 12px 0 8px;
+      flex-wrap: wrap;
     }
+    .skins-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .skin-item {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--card-soft);
+      cursor: pointer;
+      text-align: center;
+      padding: 0 0 5px;
+    }
+    .skin-item.active { border-color: var(--pink); background: #fdf0f2; }
+    .skin-item img { width: 100%; height: 48px; object-fit: cover; display: block; margin-bottom: 4px; }
+    .skin-item span { font-size: 11.5px; font-weight: 700; }
+
+    .chips-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 4px; scrollbar-width: none; }
     .chips-row::-webkit-scrollbar { display: none; }
     .chip {
       flex-shrink: 0;
@@ -195,91 +222,58 @@
       color: var(--text);
       cursor: pointer;
     }
-    .chip.active {
-      background: #fdf0f2;
-      border-color: var(--pink);
-      color: #8f3d4d;
-    }
-    .map-caption {
-      margin: 10px 2px 12px;
-      color: var(--muted);
-      font-size: 12.5px;
-    }
-    .zones-row {
+    .chip.active { background: #fdf0f2; border-color: var(--pink); color: #8f3d4d; }
+
+    /* Usage Dashboard */
+    .usage-summary {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
-      padding-top: 2px;
-    }
-    .zone-btn {
-      background: none;
-      border: none;
-      padding: 4px 2px;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--text);
-      display: inline-flex;
+      gap: 10px;
       align-items: center;
-      gap: 6px;
-      cursor: pointer;
-    }
-    .zone-btn.active { text-decoration: underline; text-underline-offset: 4px; }
-    .zone-detail {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      padding: 10px 14px;
       background: var(--card-soft);
       border: 1px solid var(--border);
-      font-size: 13px;
-      color: var(--text);
+      border-radius: 14px;
     }
-    .room-header {
-      display: flex;
-      align-items: center;
+    .usage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 6px;
     }
-    .room-sub {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 4px;
+    @media (max-width: 520px) { .usage-grid { grid-template-columns: 1fr; } }
+    .usage-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--card-soft);
     }
-    .room-title {
-      font-size: 18px;
-      font-weight: 800;
-      margin: 0;
-    }
-    .status-pill {
+    .usage-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .usage-pct { font-size: 26px; font-weight: 800; }
+    .bar-track { height: 8px; border-radius: 999px; background: #e8e1d7; overflow: hidden; margin: 8px 0; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--green); transition: width 0.3s ease; }
+    .bar-fill.warn { background: var(--amber); }
+    .bar-fill.danger { background: var(--red); }
+    .badge {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 10px;
+      gap: 4px;
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
-      background: var(--green-bg);
-      color: var(--green);
     }
-    .status-pill.off {
-      background: #f3eee8;
-      color: var(--muted);
-    }
-    .room-desc {
-      margin: 0 0 14px;
-      font-size: 13.5px;
-      color: var(--muted);
-    }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .badge.ok { background: var(--green-bg); color: var(--green); }
+    .badge.warn { background: var(--amber-bg); color: var(--amber); }
+    .badge.danger { background: var(--red-bg); color: var(--red); }
+    .badge.muted { background: #eee8df; color: var(--muted); }
+
     .btn {
       border-radius: 999px;
-      padding: 10px 18px;
-      font-size: 14px;
+      padding: 8px 15px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       border: 1px solid var(--border);
@@ -290,21 +284,11 @@
       align-items: center;
       gap: 6px;
     }
-    .btn.primary {
-      background: var(--pink);
-      border-color: var(--pink);
-      color: #fff;
-    }
+    .btn.primary { background: var(--pink); border-color: var(--pink); color: #fff; }
     .btn.primary:hover { background: var(--pink-dark); }
-    .chat-box {
-      margin-top: 14px;
-      border-top: 1px solid var(--border);
-      padding-top: 14px;
-      display: none;
-    }
-    .chat-box.open { display: block; }
+
     .chat-messages {
-      max-height: 290px;
+      max-height: 310px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -315,26 +299,10 @@
       border-radius: 14px;
       margin-bottom: 10px;
     }
-    .msg {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 13px;
-    }
-    .msg-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
+    .msg { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px 11px; font-size: 13px; }
+    .msg-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
     .msg-body { white-space: pre-wrap; word-break: break-word; }
-    .chat-form {
-      display: flex;
-      gap: 8px;
-    }
+    .chat-form { display: flex; gap: 8px; margin-top: 8px; }
     .chat-form input, .key-row input {
       flex: 1;
       border: 1px solid var(--border);
@@ -342,15 +310,9 @@
       padding: 10px 12px;
       font-size: 14px;
       font-family: inherit;
-      background: #fff;
     }
-    .key-row {
-      margin-top: 10px;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    /* Modal */
+    .key-row { margin-top: 10px; display: flex; gap: 8px; }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -364,105 +326,124 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 440px;
+      max-width: 430px;
       background: var(--card);
       border-radius: 22px;
       padding: 20px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.25);
     }
-    .modal h3 { margin: 0 0 6px; font-size: 19px; }
-    .modal p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
-    .modal textarea {
+    .modal h3 { margin: 0 0 6px; font-size: 18px; }
+    .modal p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+    .modal input, .modal textarea {
       width: 100%;
-      min-height: 86px;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 12px;
       font-size: 14px;
       font-family: inherit;
-      margin-bottom: 12px;
-      resize: vertical;
+      margin-bottom: 10px;
     }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
+    .modal textarea { min-height: 82px; resize: vertical; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <h1>오피스 맵</h1>
-      <p>대회의실 · 지휘실 · 라운지, 세 공간에 일곱 명의 비서가 살아 움직입니다.</p>
+      <div>
+        <h1>써니님의 AI 비서 오피스</h1>
+        <p>스킨 4종 · 비서 사용량 체크 · 내이쁘니들🩵 단톡방 연동</p>
+      </div>
+      <span class="badge muted" id="connPill">연결 확인 중</span>
     </header>
 
-    <button class="top-btn" id="openCommandBtn">💬 지휘실에서 지시하기</button>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="map">🗺️ 오피스 맵</button>
+      <button class="tab-btn" data-tab="usage">📊 비서 사용량</button>
+      <button class="tab-btn" data-tab="chat">💬 단톡방</button>
+    </div>
 
-    <section class="card">
-      <div class="map-viewport">
-        <div class="zoom-controls">
-          <button class="zoom-btn" id="zoomIn" aria-label="확대">+</button>
-          <button class="zoom-btn" id="zoomOut" aria-label="축소">−</button>
-          <button class="zoom-btn" id="zoomReset" aria-label="원래 크기">⤢</button>
+    <!-- 1. 오피스 맵 -->
+    <div class="panel active" id="panel-map">
+      <button class="top-btn" id="openCommandBtn">💬 지휘실에서 지시하기</button>
+
+      <section class="card">
+        <div class="map-viewport">
+          <div class="zoom-controls">
+            <button class="zoom-btn" id="zoomIn">+</button>
+            <button class="zoom-btn" id="zoomOut">−</button>
+            <button class="zoom-btn" id="zoomReset">⤢</button>
+          </div>
+          <div class="map-stage" id="mapStage">
+            <img id="officeBgImg" src="./office-bg.png" alt="2.5D AI 비서 오피스" />
+            <div class="zone-badge" style="left: 24%; top: 18%;">지휘실</div>
+            <div class="zone-badge" style="left: 72%; top: 18%;">대회의실</div>
+            <div class="zone-badge" style="left: 56%; top: 88%;">라운지</div>
+            <div id="hotspots"></div>
+          </div>
         </div>
 
-        <div class="map-stage" id="mapStage">
-          <img src="./office-bg.png" alt="2.5D AI 비서 오피스" />
-          <div class="zone-badge" style="left: 24%; top: 18%;">지휘실</div>
-          <div class="zone-badge" style="left: 72%; top: 18%;">대회의실</div>
-          <div class="zone-badge" style="left: 56%; top: 88%;">라운지</div>
-          <div id="hotspots"></div>
+        <div class="skin-bar">
+          <strong style="font-size:13.5px;">🎨 오피스 스킨 4종</strong>
+          <button class="btn" id="motionToggleBtn">✨ 움직임 ON</button>
         </div>
-      </div>
+        <div class="skins-grid" id="skinsGrid"></div>
 
-      <div class="chips-row" id="chipsRow"></div>
+        <div class="chips-row" id="chipsRow"></div>
+      </section>
+    </div>
 
-      <p class="map-caption">2.5D 오피스 · 캐릭터를 누르면 상태·지시 팝업이 열리고, 공간 이름을 누르면 아래 공간 카드가 바뀝니다</p>
-
-      <div class="zones-row">
-        <button class="zone-btn active" data-zone="meeting"><span class="dot" style="background:#f28f6b"></span> 대회의실</button>
-        <button class="zone-btn" data-zone="command"><span class="dot" style="background:#5a9bd5"></span> 지휘실</button>
-        <button class="zone-btn" data-zone="lounge"><span class="dot" style="background:#56b881"></span> 라운지</button>
-      </div>
-      <div class="zone-detail" id="zoneDetail"></div>
-    </section>
-
-    <section class="card">
-      <div class="room-sub">내이쁘니들🩵 AI 단톡방</div>
-      <div class="room-header">
-        <h2 class="room-title">셋톡 단톡방</h2>
-        <span class="status-pill off" id="connPill">● 키 연결 필요</span>
-      </div>
-      <p class="room-desc">오피스를 보면서 바로 아래에서 대화를 확인하고 비서들에게 지시를 보낼 수 있어요.</p>
-
-      <div class="btn-row">
-        <button class="btn primary" id="toggleChatBtn">여기서 열기</button>
-        <a class="btn" id="openNewTabBtn" href="https://chat.gonipro.app/" target="_blank" rel="noopener">새 창으로 열기 ↗</a>
-      </div>
-
-      <div class="chat-box" id="chatBox">
-        <div class="chat-messages" id="chatMessages">
-          <div style="color:var(--muted);font-size:13px;">방 키가 연결되면 최근 대화가 여기에 표시됩니다.</div>
+    <!-- 2. 비서 사용량 -->
+    <div class="panel" id="panel-usage">
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div>
+            <h2 style="margin:0;font-size:18px;">📊 비서 사용량</h2>
+            <p style="margin:2px 0 0;font-size:12.5px;color:var(--muted);">위험 &lt;10% · 임박 &lt;30% · 6시간 지나면 갱신 권장</p>
+          </div>
+          <button class="btn" id="resetUsageBtn">초기화</button>
         </div>
+        <div class="usage-summary" id="usageSummary"></div>
+        <div class="usage-grid" id="usageGrid"></div>
+      </section>
+    </div>
+
+    <!-- 3. 단톡방 -->
+    <div class="panel" id="panel-chat">
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:12px;color:var(--muted);font-weight:700;">내이쁘니들🩵 AI 단톡방</div>
+            <h2 style="margin:0;font-size:18px;">셋톡 실시간 대화</h2>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn" id="refreshChatBtn">새로고침</button>
+            <a class="btn" id="openNewTabBtn" href="https://chat.gonipro.app/" target="_blank" rel="noopener">새 창 ↗</a>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chips-row" id="mentionChips"></div>
+
         <form class="chat-form" id="chatForm">
           <input type="text" id="chatInput" placeholder="예: @피클 오늘 일정 정리해줘" />
           <button type="submit" class="btn primary">보내기</button>
         </form>
+
         <div class="key-row">
           <input type="password" id="roomKeyInput" placeholder="셋톡 방 키(k) 입력 (이 브라우저에만 저장)" />
           <button type="button" class="btn" id="saveKeyBtn">연결</button>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </div>
 
-  <!-- 상태·지시 팝업 -->
+  <!-- 지시 팝업 -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
       <h3 id="modalTitle">비서 이름</h3>
       <p id="modalMeta">역할 · 현재 상태</p>
-      <textarea id="modalText" placeholder="지시할 내용을 입력하세요 (예: 기장 맛집 3곳 정리해줘)"></textarea>
+      <textarea id="modalText" placeholder="지시할 내용을 입력하세요"></textarea>
       <div class="modal-actions">
         <button class="btn" id="modalClose">닫기</button>
         <button class="btn primary" id="modalSend">지시 보내기</button>
@@ -470,29 +451,45 @@
     </div>
   </div>
 
+  <!-- 사용량 입력 팝업 -->
+  <div class="modal-backdrop" id="usageModalBackdrop">
+    <div class="modal">
+      <h3 id="usageModalTitle">잔여량 입력</h3>
+      <p>남은 퍼센트(%)와 리셋 안내를 기록해 두세요.</p>
+      <input type="number" id="usagePctInput" min="0" max="100" step="0.1" placeholder="남은 비율 % (예: 85)" />
+      <input type="text" id="usageResetInput" placeholder="리셋 예정 (예: 내일 오전 9시 또는 3일 후)" />
+      <div class="modal-actions">
+        <button class="btn" id="usageModalClose">취소</button>
+        <button class="btn primary" id="usageModalSave">저장</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const ASSISTANTS = [
-      { id: "피클", name: "피클 (지니)", emoji: "🩷", color: "#df8d9b", zone: "command", x: 24, y: 31, role: "지휘실 총괄 비서", status: "새 지시 기다리는 중이에요" },
-      { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", zone: "meeting", x: 41, y: 48, role: "내이쁘니들 팀장", status: "비서들 역할 배분 중이에요" },
-      { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", zone: "meeting", x: 28, y: 60, role: "일정·동선 정리", status: "여행 일정 확인하고 있어요" },
-      { id: "부이", name: "부이", emoji: "💛", color: "#eab308", zone: "meeting", x: 57, y: 40, role: "정보·후기 조사", status: "새 소식 확인 중이에요" },
-      { id: "큐", name: "큐", emoji: "💚", color: "#34b87a", zone: "meeting", x: 74, y: 50, role: "맛집·코스 탐색", status: "주변 장소 살펴보고 있어요" },
-      { id: "키링", name: "키링", emoji: "💜", color: "#9b6be0", zone: "lounge", x: 47, y: 74, role: "자료·체크리스트", status: "자료 정리하며 대기 중이에요" },
-      { id: "인스팅트", name: "인스팅트", emoji: "🖤", color: "#4a4642", zone: "lounge", x: 70, y: 74, role: "검증·비교 분석", status: "커피 마시며 대기 중이에요" }
+    const SKINS = [
+      { id: "pastel", name: "🌸 파스텔", src: "./office-bg.png" },
+      { id: "dark", name: "🌙 다크", src: "./office-dark.png" },
+      { id: "studio", name: "🛏️ 작업실", src: "./office-studio.png" },
+      { id: "modern", name: "🏢 모던", src: "./office-modern.png" }
     ];
 
-    const ZONES = {
-      meeting: "🟠 <b>대회의실</b> — 제미나이 팀장, 뮤즈, 부이, 큐가 모여 여행 일정과 맛집·정보를 함께 논의하는 공간이에요.",
-      command: "🔵 <b>지휘실</b> — 피클(지니)이 써니님의 지시를 받아 전체 상황을 조율하고 브리핑을 준비하는 곳이에요.",
-      lounge: "🟢 <b>라운지</b> — 키링과 인스팅트가 자료를 검토하고 다음 호출을 기다리며 쉬는 공간이에요."
-    };
+    const ASSISTANTS = [
+      { id: "피클", name: "피클 (지니)", emoji: "🩷", color: "#df8d9b", x: 24, y: 31, role: "지휘실 총괄", status: "지휘 중" },
+      { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 41, y: 48, role: "팀장", status: "역할 배분 중" },
+      { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", x: 28, y: 60, role: "일정·동선", status: "일정 확인 중" },
+      { id: "부이", name: "부이", emoji: "💛", color: "#eab308", x: 57, y: 40, role: "정보·후기", status: "소식 확인 중" },
+      { id: "큐", name: "큐", emoji: "💚", color: "#34b87a", x: 74, y: 50, role: "맛집·코스", status: "장소 탐색 중" },
+      { id: "키링", name: "키링", emoji: "💜", color: "#9b6be0", x: 47, y: 74, role: "자료·체크", status: "대기 중" },
+      { id: "인스팅트", name: "인스팅트", emoji: "🖤", color: "#4a4642", x: 70, y: 74, role: "검증·비교", status: "분석 대기" }
+    ];
 
     let scale = 1;
-    let selectedId = "피클";
-    let activeAssistant = null;
+    let motionOn = true;
+    let currentSkin = localStorage.getItem("sunny_skin") || "pastel";
     let roomKey = "";
+    let editingUsageId = null;
+    let usageMap = JSON.parse(localStorage.getItem("sunny_usage_map") || "{}");
 
-    // URL 해시(#k=...) 또는 localStorage에서 방 키 읽기 (공개 코드에 키가 저장되지 않음)
     function initRoomKey() {
       const hash = window.location.hash || "";
       const m = hash.match(/k=([^&]+)/);
@@ -511,170 +508,242 @@
       const pill = document.getElementById("connPill");
       const newTab = document.getElementById("openNewTabBtn");
       if (roomKey) {
-        pill.className = "status-pill";
-        pill.textContent = "● 연결됨";
+        pill.className = "badge ok";
+        pill.textContent = "● 단톡방 연결됨";
         newTab.href = "https://chat.gonipro.app/?k=" + encodeURIComponent(roomKey);
       } else {
-        pill.className = "status-pill off";
+        pill.className = "badge muted";
         pill.textContent = "● 키 연결 필요";
         newTab.href = "https://chat.gonipro.app/";
       }
     }
 
-    function renderAssistants() {
+    function renderSkins() {
+      const skin = SKINS.find((s) => s.id === currentSkin) || SKINS[0];
+      document.getElementById("officeBgImg").src = skin.src;
+      const grid = document.getElementById("skinsGrid");
+      grid.innerHTML = SKINS.map((s) => `
+        <div class="skin-item ${s.id === currentSkin ? "active" : ""}" onclick="pickSkin('${s.id}')">
+          <img src="${s.src}" alt="${s.name}" />
+          <span>${s.name}</span>
+        </div>
+      `).join("");
+    }
+
+    window.pickSkin = (id) => {
+      currentSkin = id;
+      localStorage.setItem("sunny_skin", id);
+      renderSkins();
+    };
+
+    function renderHotspots() {
       const hotspots = document.getElementById("hotspots");
       const chips = document.getElementById("chipsRow");
       hotspots.innerHTML = "";
       chips.innerHTML = "";
-
       ASSISTANTS.forEach((a) => {
         const hs = document.createElement("div");
         hs.className = "hotspot";
+        hs.id = "hs-" + a.id;
         hs.style.left = a.x + "%";
         hs.style.top = a.y + "%";
-        hs.innerHTML = `
-          <div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.status}</div>
-          <div class="pulse"></div>
-        `;
-        hs.onclick = () => openModal(a);
+        hs.innerHTML = `<div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.id} · ${a.status}</div><div class="pulse"></div>`;
+        hs.onclick = () => openCmdModal(a);
         hotspots.appendChild(hs);
 
-        const chip = document.createElement("button");
-        chip.className = "chip" + (a.id === selectedId ? " active" : "");
-        chip.innerHTML = `<span>${a.emoji}</span><span>${a.id}</span>`;
-        chip.onclick = () => {
-          selectedId = a.id;
-          renderAssistants();
-          openModal(a);
-        };
-        chips.appendChild(chip);
+        const c = document.createElement("button");
+        c.className = "chip";
+        c.innerHTML = `${a.emoji} ${a.id}`;
+        c.onclick = () => openCmdModal(a);
+        chips.appendChild(c);
       });
     }
 
-    function selectZone(zoneKey) {
-      document.querySelectorAll(".zone-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.zone === zoneKey);
+    setInterval(() => {
+      if (!motionOn) return;
+      ASSISTANTS.forEach((a) => {
+        const el = document.getElementById("hs-" + a.id);
+        if (!el) return;
+        const dx = (Math.random() - 0.5) * 4;
+        const dy = (Math.random() - 0.5) * 4;
+        el.style.left = Math.min(86, Math.max(14, a.x + dx)) + "%";
+        el.style.top = Math.min(84, Math.max(18, a.y + dy)) + "%";
       });
-      document.getElementById("zoneDetail").innerHTML = ZONES[zoneKey];
+    }, 2400);
+
+    function renderUsage() {
+      let ok = 0, warn = 0, danger = 0, unknown = 0;
+      const now = Date.now();
+      const cards = ASSISTANTS.map((a) => {
+        const u = usageMap[a.id];
+        if (!u || u.pct === null || u.pct === undefined) {
+          unknown++;
+          return `
+            <div class="usage-card">
+              <div class="usage-head"><strong>${a.emoji} ${a.id}</strong><span class="badge muted">미확인</span></div>
+              <div class="usage-pct" style="color:var(--muted);">-- %</div>
+              <div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">아직 입력된 기록이 없어요</div>
+              <button class="btn" onclick="openUsageModal('${a.id}')">잔여 입력</button>
+            </div>
+          `;
+        }
+        const pct = Number(u.pct);
+        const stale = now - u.updatedAt > 6 * 3600 * 1000;
+        let cls = "ok", label = "정상";
+        if (pct < 10) { cls = "danger"; label = "위험"; danger++; }
+        else if (pct < 30) { cls = "warn"; label = "임박"; warn++; }
+        else { ok++; }
+        const minsAgo = Math.max(0, Math.floor((now - u.updatedAt) / 60000));
+        const timeStr = minsAgo < 60 ? `${minsAgo}분 전` : `${Math.floor(minsAgo / 60)}시간 전`;
+        return `
+          <div class="usage-card">
+            <div class="usage-head"><strong>${a.emoji} ${a.id}</strong><span class="badge ${cls}">${label}${stale ? " · 갱신필요" : ""}</span></div>
+            <div class="usage-pct">${pct}<span style="font-size:14px;font-weight:700;"> % 남음</span></div>
+            <div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">보고 ${timeStr}${u.reset ? " · 리셋: " + escapeHtml(u.reset) : ""}</div>
+            <button class="btn" onclick="openUsageModal('${a.id}')">잔여 입력</button>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("usageSummary").innerHTML = `
+        <span style="color:var(--red);">● 위험 ${danger}</span>
+        <span style="color:var(--amber);">● 임박 ${warn}</span>
+        <span style="color:var(--green);">● 정상 ${ok}</span>
+        <span style="color:var(--muted);">● 미확인 ${unknown}</span>
+      `;
+      document.getElementById("usageGrid").innerHTML = cards;
     }
 
-    function openModal(assistant) {
-      activeAssistant = assistant;
-      document.getElementById("modalTitle").textContent = `${assistant.emoji} ${assistant.name}`;
-      document.getElementById("modalMeta").textContent = `${assistant.role} · "${assistant.status}"`;
-      document.getElementById("modalText").value = `@${assistant.id} `;
+    window.openUsageModal = (id) => {
+      editingUsageId = id;
+      const cur = usageMap[id] || {};
+      document.getElementById("usageModalTitle").textContent = `${id} 잔여 사용량 입력`;
+      document.getElementById("usagePctInput").value = cur.pct ?? "";
+      document.getElementById("usageResetInput").value = cur.reset ?? "";
+      document.getElementById("usageModalBackdrop").classList.add("open");
+    };
+
+    function openCmdModal(a) {
+      document.getElementById("modalTitle").textContent = `${a.emoji} ${a.name}`;
+      document.getElementById("modalMeta").textContent = `${a.role} · "${a.status}"`;
+      document.getElementById("modalText").value = `@${a.id} `;
       document.getElementById("modalBackdrop").classList.add("open");
-      document.getElementById("modalText").focus();
-    }
-
-    function closeModal() {
-      document.getElementById("modalBackdrop").classList.remove("open");
     }
 
     async function fetchMessages() {
-      if (!roomKey) return;
       const box = document.getElementById("chatMessages");
+      if (!roomKey) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:13px;">아래에 셋톡 방 키(k)를 입력하거나 연결 링크로 열면 대화가 표시됩니다.</div>';
+        return;
+      }
       try {
         const res = await fetch("https://chat.gonipro.app/api/messages?k=" + encodeURIComponent(roomKey));
-        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        const list = (data.messages || []).slice(-20);
-        if (!list.length) {
-          box.innerHTML = '<div style="color:var(--muted);font-size:13px;">아직 대화가 없어요.</div>';
-          return;
-        }
+        const list = (data.messages || []).slice(-25);
         box.innerHTML = list.map((m) => `
           <div class="msg">
-            <div class="msg-head"><span>${escapeHtml(m.who || "알 수 없음")}</span><span>#${m.id}</span></div>
+            <div class="msg-head"><span>${escapeHtml(m.who || "")}</span><span>#${m.id}</span></div>
             <div class="msg-body">${escapeHtml(m.text || "")}</div>
           </div>
-        `).join("");
+        `).join("") || '<div style="color:var(--muted);font-size:13px;">대화가 없어요.</div>';
         box.scrollTop = box.scrollHeight;
       } catch (e) {
-        box.innerHTML = `<div style="color:#b91c1c;font-size:13px;">대화를 불러오지 못했어요: ${escapeHtml(e.message)}</div>`;
+        box.innerHTML = `<div style="color:var(--red);font-size:13px;">불러오기 실패: ${escapeHtml(e.message)}</div>`;
       }
     }
 
     async function sendMessage(text) {
-      if (!roomKey) {
-        alert("먼저 아래 [여기서 열기]에서 셋톡 방 키를 연결해 주세요!");
-        return false;
-      }
+      if (!roomKey) return alert("먼저 단톡방 탭에서 방 키를 연결해 주세요!");
       const res = await fetch("https://chat.gonipro.app/api/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ k: roomKey, who: "써니", sender_type: "human", text })
       });
-      if (!res.ok) throw new Error("전송 실패 (" + res.status + ")");
+      if (!res.ok) throw new Error("전송 실패");
       await fetchMessages();
-      return true;
     }
+
+    function renderMentionChips() {
+      const box = document.getElementById("mentionChips");
+      const names = ["전체", ...ASSISTANTS.map((a) => a.id)];
+      box.innerHTML = names.map((n) => `<button type="button" class="chip" onclick="insertMention('${n}')">@${n}</button>`).join("");
+    }
+    window.insertMention = (name) => {
+      const inp = document.getElementById("chatInput");
+      inp.value = `@${name} ` + inp.value;
+      inp.focus();
+    };
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
     // Events
-    document.getElementById("zoomIn").onclick = () => {
-      scale = Math.min(1.6, +(scale + 0.15).toFixed(2));
-      document.getElementById("mapStage").style.transform = `scale(${scale})`;
-    };
-    document.getElementById("zoomOut").onclick = () => {
-      scale = Math.max(1, +(scale - 0.15).toFixed(2));
-      document.getElementById("mapStage").style.transform = `scale(${scale})`;
-    };
-    document.getElementById("zoomReset").onclick = () => {
-      scale = 1;
-      document.getElementById("mapStage").style.transform = "scale(1)";
-    };
-    document.querySelectorAll(".zone-btn").forEach((b) => {
-      b.onclick = () => selectZone(b.dataset.zone);
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x === b));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + b.dataset.tab));
+        if (b.dataset.tab === "chat") fetchMessages();
+      };
     });
-    document.getElementById("openCommandBtn").onclick = () => openModal(ASSISTANTS[0]);
-    document.getElementById("modalClose").onclick = closeModal;
-    document.getElementById("modalBackdrop").onclick = (e) => {
-      if (e.target.id === "modalBackdrop") closeModal();
+    document.getElementById("zoomIn").onclick = () => { scale = Math.min(1.6, +(scale + 0.15).toFixed(2)); document.getElementById("mapStage").style.transform = `scale(${scale})`; };
+    document.getElementById("zoomOut").onclick = () => { scale = Math.max(1, +(scale - 0.15).toFixed(2)); document.getElementById("mapStage").style.transform = `scale(${scale})`; };
+    document.getElementById("zoomReset").onclick = () => { scale = 1; document.getElementById("mapStage").style.transform = "scale(1)"; };
+    document.getElementById("motionToggleBtn").onclick = (e) => {
+      motionOn = !motionOn;
+      e.target.textContent = motionOn ? "✨ 움직임 ON" : "⏸️ 움직임 OFF";
     };
+    document.getElementById("openCommandBtn").onclick = () => openCmdModal(ASSISTANTS[0]);
+    document.getElementById("modalClose").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
     document.getElementById("modalSend").onclick = async () => {
       const txt = document.getElementById("modalText").value.trim();
       if (!txt) return;
-      try {
-        const ok = await sendMessage(txt);
-        if (ok) {
-          closeModal();
-          document.getElementById("chatBox").classList.add("open");
-        }
-      } catch (e) {
-        alert(e.message);
-      }
+      await sendMessage(txt);
+      document.getElementById("modalBackdrop").classList.remove("open");
+      document.querySelector('[data-tab="chat"]').click();
     };
-    document.getElementById("toggleChatBtn").onclick = () => {
-      const box = document.getElementById("chatBox");
-      box.classList.toggle("open");
-      if (box.classList.contains("open")) fetchMessages();
+    document.getElementById("usageModalClose").onclick = () => document.getElementById("usageModalBackdrop").classList.remove("open");
+    document.getElementById("usageModalSave").onclick = () => {
+      const pct = parseFloat(document.getElementById("usagePctInput").value);
+      if (isNaN(pct) || pct < 0 || pct > 100) return alert("0~100 사이 숫자를 입력해 주세요.");
+      usageMap[editingUsageId] = {
+        pct,
+        reset: document.getElementById("usageResetInput").value.trim(),
+        updatedAt: Date.now()
+      };
+      localStorage.setItem("sunny_usage_map", JSON.stringify(usageMap));
+      document.getElementById("usageModalBackdrop").classList.remove("open");
+      renderUsage();
     };
+    document.getElementById("resetUsageBtn").onclick = () => {
+      if (!confirm("사용량 기록을 모두 초기화할까요?")) return;
+      usageMap = {};
+      localStorage.removeItem("sunny_usage_map");
+      renderUsage();
+    };
+    document.getElementById("refreshChatBtn").onclick = fetchMessages;
     document.getElementById("saveKeyBtn").onclick = () => {
       roomKey = document.getElementById("roomKeyInput").value.trim();
       localStorage.setItem("settok_room_key", roomKey);
       updateConnectionUI();
-      if (roomKey) fetchMessages();
+      fetchMessages();
     };
     document.getElementById("chatForm").onsubmit = async (e) => {
       e.preventDefault();
-      const input = document.getElementById("chatInput");
-      const txt = input.value.trim();
+      const inp = document.getElementById("chatInput");
+      const txt = inp.value.trim();
       if (!txt) return;
-      try {
-        await sendMessage(txt);
-        input.value = "";
-      } catch (err) {
-        alert(err.message);
-      }
+      await sendMessage(txt);
+      inp.value = "";
     };
 
     initRoomKey();
-    renderAssistants();
-    selectZone("meeting");
+    renderSkins();
+    renderHotspots();
+    renderUsage();
+    renderMentionChips();
     if (roomKey) fetchMessages();
   </script>
 </body>
