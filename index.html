@@ -75,12 +75,14 @@
     .hero-title { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; }
     .hero-art {
       position: absolute;
-      right: -6px;
+      right: 0;
       top: 0;
       bottom: 0;
       width: 48%;
+      max-width: 240px;
+      height: 100%;
       object-fit: cover;
-      object-position: center 18%;
+      object-position: center 40%;
       -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.85) 35%, #000 100%);
       mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.85) 35%, #000 100%);
       pointer-events: none;
