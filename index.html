@@ -333,31 +333,73 @@
     .btn.primary { background: var(--pink); border-color: var(--pink); color: #fff; }
     .btn.primary:hover { background: var(--pink-dark); }
 
+    .chat-fullscreen {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 165px);
+      min-height: 440px;
+      background: #dce6f2;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .chat-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.94);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
     .chat-messages {
-      max-height: 310px;
+      flex: 1;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 10px;
-      background: var(--card-soft);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      margin-bottom: 10px;
+      gap: 10px;
+      padding: 14px 12px;
     }
-    .msg { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px 11px; font-size: 13px; }
-    .msg-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
-    .msg-body { white-space: pre-wrap; word-break: break-word; }
-    .chat-form { display: flex; gap: 8px; margin-top: 8px; }
+    .msg-row { display: flex; flex-direction: column; max-width: 82%; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+    .msg-sender { font-size: 11.5px; font-weight: 700; color: #475569; margin: 0 4px 3px; }
+    .msg-bubble {
+      padding: 10px 13px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .msg-row.mine .msg-bubble { background: #fde68a; color: #1f2937; border-bottom-right-radius: 4px; }
+    .msg-row.other .msg-bubble { background: #ffffff; color: #1f2937; border-bottom-left-radius: 4px; }
+    .msg-id { font-size: 10.5px; color: #64748b; margin: 2px 4px 0; }
+    .chat-bottom {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 8px 10px 10px;
+    }
+    .chat-form { display: flex; gap: 8px; margin-top: 6px; }
     .chat-form input, .key-row input {
       flex: 1;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 999px;
+      padding: 10px 14px;
       font-size: 14px;
       font-family: inherit;
+      background: #f8fafc;
     }
-    .key-row { margin-top: 10px; display: flex; gap: 8px; }
+    .key-drawer {
+      display: none;
+      padding: 10px 12px;
+      background: #fffbeb;
+      border-bottom: 1px solid var(--border);
+    }
+    .key-drawer.open { display: block; }
+    .key-row { display: flex; gap: 6px; flex-wrap: wrap; }
 
     .modal-backdrop {
       position: fixed;
@@ -468,35 +510,40 @@
       </section>
     </div>
 
-    <!-- 3. 단톡방 -->
+    <!-- 3. 단톡방 (전체 화면 채팅) -->
     <div class="panel" id="panel-chat">
-      <section class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+      <div class="chat-fullscreen">
+        <div class="chat-topbar">
           <div>
-            <div style="font-size:12px;color:var(--muted);font-weight:700;">써니의개인오피스</div>
-            <h2 style="margin:0;font-size:18px;">단톡방 실시간 대화</h2>
+            <div style="font-size:11.5px;color:var(--muted);font-weight:700;">써니의개인오피스</div>
+            <div style="font-size:16px;font-weight:800;">💬 비서 회의실</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn" id="toggleKeyDrawerBtn">🔑 키 설정</button>
             <button class="btn" id="refreshChatBtn">새로고침</button>
             <a class="btn" id="openNewTabBtn" href="https://ai-chatroom.aiagent1117.workers.dev/" target="_blank" rel="noopener">관리실 ↗</a>
           </div>
         </div>
 
-        <div class="chat-messages" id="chatMessages"></div>
-        <div class="chips-row" id="mentionChips"></div>
-
-        <form class="chat-form" id="chatForm">
-          <input type="text" id="chatInput" placeholder="예: @지니 오늘 일정 정리해줘" />
-          <button type="submit" class="btn primary">보내기</button>
-        </form>
-
-        <div class="key-row" style="flex-wrap:wrap;">
-          <input type="text" id="roomIdInput" placeholder="방 ID (예: room_b00d1d45)" style="min-width:130px;" />
-          <input type="password" id="roomKeyInput" placeholder="방 주인 키(owner_...) 또는 AI 키" style="min-width:160px;" />
-          <button type="button" class="btn" id="saveKeyBtn">연결</button>
+        <div class="key-drawer" id="keyDrawer">
+          <div class="key-row">
+            <input type="text" id="roomIdInput" placeholder="방 ID (room_b00d1d45)" style="min-width:120px;" />
+            <input type="password" id="roomKeyInput" placeholder="방 주인 키(owner_...) 입력" style="min-width:150px;" />
+            <button type="button" class="btn primary" id="saveKeyBtn">저장</button>
+          </div>
+          <div id="connectFeedback" style="font-size:12px;margin-top:6px;color:var(--muted);"></div>
         </div>
-        <div id="connectFeedback" style="font-size:12.5px;margin-top:6px;color:var(--muted);"></div>
-      </section>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <div class="chat-bottom">
+          <div class="chips-row" id="mentionChips" style="padding:2px 0 4px;"></div>
+          <form class="chat-form" id="chatForm">
+            <input type="text" id="chatInput" placeholder="메시지 입력... (@지니, @전체 등)" />
+            <button type="submit" class="btn primary">전송</button>
+          </form>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -550,19 +597,27 @@
       const hash = window.location.hash || "";
       const mr = hash.match(/room_id=([^&]+)/);
       const mo = hash.match(/office_key=([^&]+)/);
+      const savedKey = localStorage.getItem("sunny_office_key") || "";
       if (mr && mr[1]) {
         officeRoomId = decodeURIComponent(mr[1]);
         localStorage.setItem("sunny_office_room_id", officeRoomId);
       }
       if (mo && mo[1]) {
-        officeKey = decodeURIComponent(mo[1]);
-        localStorage.setItem("sunny_office_key", officeKey);
+        const incoming = decodeURIComponent(mo[1]);
+        // 이미 방 주인 키(owner_)가 저장돼 있으면 AI 키 링크로 덮어쓰지 않음
+        if (!savedKey.startsWith("owner_") || incoming.startsWith("owner_")) {
+          officeKey = incoming;
+          localStorage.setItem("sunny_office_key", officeKey);
+        } else {
+          officeKey = savedKey;
+        }
       } else {
-        officeKey = localStorage.getItem("sunny_office_key") || "";
+        officeKey = savedKey;
       }
       if (mr || mo) {
         history.replaceState(null, "", window.location.pathname + window.location.search);
       }
+      if (!officeKey) document.getElementById("keyDrawer").classList.add("open");
       updateConnectionUI();
     }
 
@@ -681,13 +736,17 @@
         const res = await fetch(url, { headers });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        const list = (data.messages || []).slice(-30);
-        box.innerHTML = list.map((m) => `
-          <div class="msg">
-            <div class="msg-head"><span>${escapeHtml(m.sender_name || "")}</span><span>#${m.id}</span></div>
-            <div class="msg-body">${escapeHtml(m.content || "")}</div>
-          </div>
-        `).join("") || '<div style="color:var(--muted);font-size:13px;">대화가 없어요.</div>';
+        const list = (data.messages || []).slice(-50);
+        box.innerHTML = list.map((m) => {
+          const mine = m.sender_type === "owner";
+          return `
+            <div class="msg-row ${mine ? "mine" : "other"}">
+              ${mine ? "" : `<div class="msg-sender">${escapeHtml(m.sender_name || "")}</div>`}
+              <div class="msg-bubble">${escapeHtml(m.content || "")}</div>
+              <div class="msg-id">#${m.id}</div>
+            </div>
+          `;
+        }).join("") || '<div style="color:#475569;font-size:13px;text-align:center;margin-top:20px;">아직 대화가 없어요.</div>';
         box.scrollTop = box.scrollHeight;
         return true;
       } catch (e) {
@@ -773,7 +832,15 @@
       e.target.textContent = bubblesOn ? "💬 말풍선 ON" : "💬 말풍선 OFF";
       renderHotspots();
     };
+    document.getElementById("toggleKeyDrawerBtn").onclick = () => {
+      document.getElementById("keyDrawer").classList.toggle("open");
+    };
     document.getElementById("refreshChatBtn").onclick = fetchMessages;
+    setInterval(() => {
+      if (document.getElementById("panel-chat").classList.contains("active") && officeKey) {
+        fetchMessages();
+      }
+    }, 6000);
     document.getElementById("saveKeyBtn").onclick = async () => {
       const fb = document.getElementById("connectFeedback");
       officeRoomId = document.getElementById("roomIdInput").value.trim() || "room_b00d1d45";
