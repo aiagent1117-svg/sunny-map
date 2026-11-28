@@ -438,6 +438,7 @@
           <input type="password" id="roomKeyInput" placeholder="방 주인 키(owner_...) 또는 AI 키" style="min-width:160px;" />
           <button type="button" class="btn" id="saveKeyBtn">연결</button>
         </div>
+        <div id="connectFeedback" style="font-size:12.5px;margin-top:6px;color:var(--muted);"></div>
       </section>
     </div>
   </div>
@@ -668,8 +669,10 @@
           </div>
         `).join("") || '<div style="color:var(--muted);font-size:13px;">대화가 없어요.</div>';
         box.scrollTop = box.scrollHeight;
+        return true;
       } catch (e) {
         box.innerHTML = `<div style="color:var(--red);font-size:13px;">불러오기 실패: ${escapeHtml(e.message)}</div>`;
+        return false;
       }
     }
 
@@ -752,13 +755,23 @@
       renderHotspots();
     };
     document.getElementById("refreshChatBtn").onclick = fetchMessages;
-    document.getElementById("saveKeyBtn").onclick = () => {
+    document.getElementById("saveKeyBtn").onclick = async () => {
+      const fb = document.getElementById("connectFeedback");
       officeRoomId = document.getElementById("roomIdInput").value.trim() || "room_b00d1d45";
       officeKey = document.getElementById("roomKeyInput").value.trim();
       localStorage.setItem("sunny_office_room_id", officeRoomId);
       localStorage.setItem("sunny_office_key", officeKey);
       updateConnectionUI();
-      fetchMessages();
+      fb.style.color = "var(--muted)";
+      fb.textContent = "연결 확인 중...";
+      const ok = await fetchMessages();
+      if (ok) {
+        fb.style.color = "var(--green)";
+        fb.textContent = officeKey.startsWith("owner_") ? "✅ 방 주인 모드로 연결되었어요!" : "✅ 단톡방에 연결되었어요!";
+      } else {
+        fb.style.color = "var(--red)";
+        fb.textContent = "❌ 연결 실패 — 방 ID 또는 키를 다시 확인해 주세요.";
+      }
     };
     document.getElementById("chatForm").onsubmit = async (e) => {
       e.preventDefault();
