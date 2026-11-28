@@ -604,8 +604,7 @@
       });
     }
 
-    // 자리에서 살짝 숨쉬듯 고정 근무
-    initRoomKey();
+    // 자리에서 고정 근무
 
     function renderUsage() {
       let ok = 0, warn = 0, danger = 0, unknown = 0;
@@ -738,10 +737,8 @@
     document.getElementById("zoomIn").onclick = () => { scale = Math.min(1.6, +(scale + 0.15).toFixed(2)); document.getElementById("mapStage").style.transform = `scale(${scale})`; };
     document.getElementById("zoomOut").onclick = () => { scale = Math.max(1, +(scale - 0.15).toFixed(2)); document.getElementById("mapStage").style.transform = `scale(${scale})`; };
     document.getElementById("zoomReset").onclick = () => { scale = 1; document.getElementById("mapStage").style.transform = "scale(1)"; };
-    document.getElementById("motionToggleBtn").onclick = (e) => {
-      motionOn = !motionOn;
-      e.target.textContent = motionOn ? "✨ 움직임 ON" : "⏸️ 움직임 OFF";
-    };
+    const motionBtn = document.getElementById("motionToggleBtn");
+    if (motionBtn) motionBtn.onclick = () => {};
     const cmdBtn = document.getElementById("openCommandBtn");
     if (cmdBtn) cmdBtn.onclick = () => openCmdModal(ASSISTANTS[0]);
     document.getElementById("modalClose").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
