@@ -352,7 +352,7 @@
     <header>
       <div>
         <h1>써니님의 AI 비서 오피스</h1>
-        <p>스킨 4종 · 비서 사용량 체크 · 내이쁘니들🩵 단톡방 연동</p>
+        <p>스킨 4종 · 비서 사용량 체크 · 써니의개인오피스 연결</p>
       </div>
       <span class="badge muted" id="connPill">연결 확인 중</span>
     </header>
@@ -385,7 +385,10 @@
 
         <div class="skin-bar">
           <strong style="font-size:13.5px;">🎨 오피스 스킨 4종</strong>
-          <button class="btn" id="motionToggleBtn">✨ 움직임 ON</button>
+          <div style="display:flex;gap:6px;">
+            <button class="btn" id="bubbleToggleBtn">💬 말풍선 OFF</button>
+            <button class="btn" id="motionToggleBtn">✨ 움직임 ON</button>
+          </div>
         </div>
         <div class="skins-grid" id="skinsGrid"></div>
 
@@ -413,14 +416,12 @@
       <section class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
           <div>
-            <div style="font-size:12px;color:var(--muted);font-weight:700;" id="chatRoomSubtitle">써니의개인오피스 · 내 서버</div>
-            <h2 style="margin:0;font-size:18px;" id="chatRoomTitle">단톡방 실시간 대화</h2>
+            <div style="font-size:12px;color:var(--muted);font-weight:700;">써니의개인오피스</div>
+            <h2 style="margin:0;font-size:18px;">단톡방 실시간 대화</h2>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn" id="switchOfficeBtn">내 서버</button>
-            <button class="btn" id="switchSettokBtn">셋톡방</button>
             <button class="btn" id="refreshChatBtn">새로고침</button>
-            <a class="btn" id="openNewTabBtn" href="https://ai-chatroom.aiagent1117.workers.dev/" target="_blank" rel="noopener">새 창 ↗</a>
+            <a class="btn" id="openNewTabBtn" href="https://ai-chatroom.aiagent1117.workers.dev/" target="_blank" rel="noopener">관리실 ↗</a>
           </div>
         </div>
 
@@ -432,8 +433,9 @@
           <button type="submit" class="btn primary">보내기</button>
         </form>
 
-        <div class="key-row">
-          <input type="password" id="roomKeyInput" placeholder="방 키 입력 (이 브라우저에만 저장)" />
+        <div class="key-row" style="flex-wrap:wrap;">
+          <input type="text" id="roomIdInput" placeholder="방 ID (예: room_b00d1d45)" style="min-width:130px;" />
+          <input type="password" id="roomKeyInput" placeholder="방 주인 키(owner_...) 또는 AI 키" style="min-width:160px;" />
           <button type="button" class="btn" id="saveKeyBtn">연결</button>
         </div>
       </section>
@@ -488,32 +490,28 @@
     const OFFICE_API = "https://ai-chatroom.aiagent1117.workers.dev";
     let scale = 1;
     let motionOn = true;
+    let bubblesOn = false;
     let currentSkin = localStorage.getItem("sunny_skin") || "pastel";
-    let chatMode = localStorage.getItem("sunny_chat_mode") || "office";
-    let roomKey = "";
+    let officeRoomId = localStorage.getItem("sunny_office_room_id") || "room_b00d1d45";
     let officeKey = "";
     let editingUsageId = null;
     let usageMap = JSON.parse(localStorage.getItem("sunny_usage_map") || "{}");
 
     function initRoomKey() {
       const hash = window.location.hash || "";
-      const mk = hash.match(/k=([^&]+)/);
+      const mr = hash.match(/room_id=([^&]+)/);
       const mo = hash.match(/office_key=([^&]+)/);
-      if (mk && mk[1]) {
-        roomKey = decodeURIComponent(mk[1]);
-        localStorage.setItem("settok_room_key", roomKey);
-      } else {
-        roomKey = localStorage.getItem("settok_room_key") || "";
+      if (mr && mr[1]) {
+        officeRoomId = decodeURIComponent(mr[1]);
+        localStorage.setItem("sunny_office_room_id", officeRoomId);
       }
       if (mo && mo[1]) {
         officeKey = decodeURIComponent(mo[1]);
         localStorage.setItem("sunny_office_key", officeKey);
-        chatMode = "office";
-        localStorage.setItem("sunny_chat_mode", "office");
       } else {
         officeKey = localStorage.getItem("sunny_office_key") || "";
       }
-      if (mk || mo) {
+      if (mr || mo) {
         history.replaceState(null, "", window.location.pathname + window.location.search);
       }
       updateConnectionUI();
@@ -521,39 +519,14 @@
 
     function updateConnectionUI() {
       const pill = document.getElementById("connPill");
-      const newTab = document.getElementById("openNewTabBtn");
-      const sub = document.getElementById("chatRoomSubtitle");
-      const title = document.getElementById("chatRoomTitle");
-      const keyInp = document.getElementById("roomKeyInput");
-      document.getElementById("switchOfficeBtn").classList.toggle("primary", chatMode === "office");
-      document.getElementById("switchSettokBtn").classList.toggle("primary", chatMode === "settok");
-
-      if (chatMode === "office") {
-        sub.textContent = "써니의개인오피스 · 내 Cloudflare 서버";
-        title.textContent = "내 전용 단톡방";
-        keyInp.value = officeKey;
-        keyInp.placeholder = "개인오피스 키(ai_...) 입력";
-        newTab.href = OFFICE_API + "/";
-        if (officeKey) {
-          pill.className = "badge ok";
-          pill.textContent = "● 개인오피스 연결됨";
-        } else {
-          pill.className = "badge muted";
-          pill.textContent = "● 키 연결 필요";
-        }
+      document.getElementById("roomIdInput").value = officeRoomId;
+      document.getElementById("roomKeyInput").value = officeKey;
+      if (officeKey) {
+        pill.className = "badge ok";
+        pill.textContent = officeKey.startsWith("owner_") ? "● 방 주인 연결됨" : "● 개인오피스 연결됨";
       } else {
-        sub.textContent = "내이쁘니들🩵 AI 단톡방";
-        title.textContent = "셋톡 실시간 대화";
-        keyInp.value = roomKey;
-        keyInp.placeholder = "셋톡 방 키(k) 입력";
-        newTab.href = roomKey ? "https://chat.gonipro.app/?k=" + encodeURIComponent(roomKey) : "https://chat.gonipro.app/";
-        if (roomKey) {
-          pill.className = "badge ok";
-          pill.textContent = "● 셋톡 연결됨";
-        } else {
-          pill.className = "badge muted";
-          pill.textContent = "● 키 연결 필요";
-        }
+        pill.className = "badge muted";
+        pill.textContent = "● 키 연결 필요";
       }
     }
 
@@ -586,7 +559,9 @@
         hs.id = "hs-" + a.id;
         hs.style.left = a.x + "%";
         hs.style.top = a.y + "%";
-        hs.innerHTML = `<div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.id} · ${a.status}</div><div class="pulse"></div>`;
+        hs.innerHTML = bubblesOn
+          ? `<div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.id} · ${a.status}</div><div class="pulse"></div>`
+          : `<div class="bubble-tag" style="padding:2px 7px;font-size:10px;"><span class="dot" style="background:${a.color}"></span>${a.id}</div>`;
         hs.onclick = () => openCmdModal(a);
         hotspots.appendChild(hs);
 
@@ -673,43 +648,23 @@
 
     async function fetchMessages() {
       const box = document.getElementById("chatMessages");
-      if (chatMode === "office") {
-        if (!officeKey) {
-          box.innerHTML = '<div style="color:var(--muted);font-size:13px;">아래에 개인오피스 키를 입력하거나 연결 링크로 열면 대화가 표시됩니다.</div>';
-          return;
-        }
-        try {
-          const res = await fetch(OFFICE_API + "/api/messages?since=0&limit=50", {
-            headers: { "Authorization": "Bearer " + officeKey }
-          });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          const list = (data.messages || []).slice(-30);
-          box.innerHTML = list.map((m) => `
-            <div class="msg">
-              <div class="msg-head"><span>${escapeHtml(m.sender_name || "")}</span><span>#${m.id}</span></div>
-              <div class="msg-body">${escapeHtml(m.content || "")}</div>
-            </div>
-          `).join("") || '<div style="color:var(--muted);font-size:13px;">대화가 없어요.</div>';
-          box.scrollTop = box.scrollHeight;
-        } catch (e) {
-          box.innerHTML = `<div style="color:var(--red);font-size:13px;">불러오기 실패: ${escapeHtml(e.message)}</div>`;
-        }
+      if (!officeKey) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:13px;">아래에 방 ID와 키를 입력하거나 연결 링크로 열면 대화가 표시됩니다.</div>';
         return;
       }
-
-      if (!roomKey) {
-        box.innerHTML = '<div style="color:var(--muted);font-size:13px;">아래에 셋톡 방 키(k)를 입력하거나 연결 링크로 열면 대화가 표시됩니다.</div>';
-        return;
-      }
+      const isOwner = officeKey.startsWith("owner_");
+      const url = isOwner ? `${OFFICE_API}/api/owner/messages?since=0&limit=50` : `${OFFICE_API}/api/messages?since=0&limit=50`;
+      const headers = { "Authorization": "Bearer " + officeKey };
+      if (isOwner) headers["X-Room-Id"] = officeRoomId;
       try {
-        const res = await fetch("https://chat.gonipro.app/api/messages?k=" + encodeURIComponent(roomKey));
+        const res = await fetch(url, { headers });
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        const list = (data.messages || []).slice(-25);
+        const list = (data.messages || []).slice(-30);
         box.innerHTML = list.map((m) => `
           <div class="msg">
-            <div class="msg-head"><span>${escapeHtml(m.who || "")}</span><span>#${m.id}</span></div>
-            <div class="msg-body">${escapeHtml(m.text || "")}</div>
+            <div class="msg-head"><span>${escapeHtml(m.sender_name || "")}</span><span>#${m.id}</span></div>
+            <div class="msg-body">${escapeHtml(m.content || "")}</div>
           </div>
         `).join("") || '<div style="color:var(--muted);font-size:13px;">대화가 없어요.</div>';
         box.scrollTop = box.scrollHeight;
@@ -719,22 +674,15 @@
     }
 
     async function sendMessage(text) {
-      if (chatMode === "office") {
-        if (!officeKey) return alert("먼저 개인오피스 키를 연결해 주세요!");
-        const res = await fetch(OFFICE_API + "/api/messages", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + officeKey },
-          body: JSON.stringify({ text })
-        });
-        if (!res.ok) throw new Error("전송 실패");
-        await fetchMessages();
-        return;
-      }
-      if (!roomKey) return alert("먼저 단톡방 탭에서 방 키를 연결해 주세요!");
-      const res = await fetch("https://chat.gonipro.app/api/send", {
+      if (!officeKey) return alert("먼저 단톡방 탭에서 방 키를 연결해 주세요!");
+      const isOwner = officeKey.startsWith("owner_");
+      const url = isOwner ? `${OFFICE_API}/api/owner/messages` : `${OFFICE_API}/api/messages`;
+      const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + officeKey };
+      if (isOwner) headers["X-Room-Id"] = officeRoomId;
+      const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ k: roomKey, who: "써니", sender_type: "human", text })
+        headers,
+        body: JSON.stringify({ text })
       });
       if (!res.ok) throw new Error("전송 실패");
       await fetchMessages();
@@ -798,28 +746,17 @@
       localStorage.removeItem("sunny_usage_map");
       renderUsage();
     };
-    document.getElementById("switchOfficeBtn").onclick = () => {
-      chatMode = "office";
-      localStorage.setItem("sunny_chat_mode", "office");
-      updateConnectionUI();
-      fetchMessages();
-    };
-    document.getElementById("switchSettokBtn").onclick = () => {
-      chatMode = "settok";
-      localStorage.setItem("sunny_chat_mode", "settok");
-      updateConnectionUI();
-      fetchMessages();
+    document.getElementById("bubbleToggleBtn").onclick = (e) => {
+      bubblesOn = !bubblesOn;
+      e.target.textContent = bubblesOn ? "💬 말풍선 ON" : "💬 말풍선 OFF";
+      renderHotspots();
     };
     document.getElementById("refreshChatBtn").onclick = fetchMessages;
     document.getElementById("saveKeyBtn").onclick = () => {
-      const val = document.getElementById("roomKeyInput").value.trim();
-      if (chatMode === "office") {
-        officeKey = val;
-        localStorage.setItem("sunny_office_key", officeKey);
-      } else {
-        roomKey = val;
-        localStorage.setItem("settok_room_key", roomKey);
-      }
+      officeRoomId = document.getElementById("roomIdInput").value.trim() || "room_b00d1d45";
+      officeKey = document.getElementById("roomKeyInput").value.trim();
+      localStorage.setItem("sunny_office_room_id", officeRoomId);
+      localStorage.setItem("sunny_office_key", officeKey);
       updateConnectionUI();
       fetchMessages();
     };
@@ -837,7 +774,7 @@
     renderHotspots();
     renderUsage();
     renderMentionChips();
-    if (roomKey || officeKey) fetchMessages();
+    if (officeKey) fetchMessages();
   </script>
 </body>
 </html>
