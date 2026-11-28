@@ -483,16 +483,16 @@
             <button class="zoom-btn" id="zoomReset">⤢</button>
           </div>
           <div class="map-stage" id="mapStage">
-            <img id="officeBgImg" src="./office-modern-crew.png" alt="모던 AI 비서 오피스" />
-            <div class="zone-badge" style="left: 17%; top: 38%;">🏛️ 대회의실</div>
-            <div class="zone-badge" style="left: 56%; top: 24%;">☕ 팬트리</div>
-            <div class="zone-badge" style="left: 83%; top: 31%;">🛋️ 라운지</div>
+            <img id="officeBgImg" src="./office-cyworld.png" alt="싸이월드 감성 도트 오피스" />
             <div id="hotspots"></div>
           </div>
         </div>
 
         <div class="skin-bar">
-          <strong style="font-size:13.5px;">💼 모던 오피스 · 7명 근무 중</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="btn primary" id="modeDotBtn">👾 도트 미니룸</button>
+            <button class="btn" id="modeModernBtn">💼 모던 오피스</button>
+          </div>
           <button class="btn" id="bubbleToggleBtn">💬 말풍선 OFF</button>
         </div>
 
@@ -602,18 +602,19 @@
 
   <script>
     const ASSISTANTS = [
-      { id: "피클", name: "피클 (지니)", emoji: "🩷", color: "#df8d9b", x: 31, y: 58, role: "지휘실 총괄", status: "지휘 중" },
-      { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 45, y: 52, role: "팀장", status: "역할 배분 중" },
-      { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", x: 52, y: 73, role: "일정·동선", status: "일정 확인 중" },
-      { id: "부이", name: "부이", emoji: "💛", color: "#eab308", x: 51, y: 39, role: "정보·후기", status: "소식 확인 중" },
-      { id: "큐", name: "큐", emoji: "💚", color: "#34b87a", x: 69, y: 44, role: "맛집·코스", status: "장소 탐색 중" },
-      { id: "키링", name: "키링", emoji: "💜", color: "#9b6be0", x: 74, y: 66, role: "자료·체크", status: "대기 중" },
-      { id: "인스팅트", name: "인스팅트", emoji: "🖤", color: "#4a4642", x: 92, y: 57, role: "검증·비교", status: "분석 대기" }
+      { id: "피클", name: "피클 (지니)", emoji: "🩷", color: "#df8d9b", x: 54, y: 31, mx: 31, my: 58, role: "지휘실 총괄", status: "지휘 중" },
+      { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 29, y: 40, mx: 45, my: 52, role: "팀장", status: "역할 배분 중" },
+      { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", x: 71, y: 40, mx: 52, my: 73, role: "일정·동선", status: "일정 확인 중" },
+      { id: "부이", name: "부이", emoji: "💛", color: "#eab308", x: 20, y: 58, mx: 51, my: 39, role: "정보·후기", status: "소식 확인 중" },
+      { id: "큐", name: "큐", emoji: "💚", color: "#34b87a", x: 70, y: 63, mx: 69, my: 44, role: "맛집·코스", status: "장소 탐색 중" },
+      { id: "키링", name: "키링", emoji: "💜", color: "#9b6be0", x: 52, y: 74, mx: 74, my: 66, role: "자료·체크", status: "대기 중" },
+      { id: "인스팅트", name: "인스팅트", emoji: "🖤", color: "#4a4642", x: 45, y: 48, mx: 92, my: 57, role: "검증·비교", status: "분석 대기" }
     ];
 
     const OFFICE_API = "https://ai-chatroom.aiagent1117.workers.dev";
     let scale = 1;
     let bubblesOn = false;
+    let officeTheme = localStorage.getItem("sunny_office_theme") || "dot";
     let officeRoomId = localStorage.getItem("sunny_office_room_id") || "room_b00d1d45";
     let officeKey = "";
     let editingUsageId = null;
@@ -660,6 +661,14 @@
       }
     }
 
+    function renderOfficeTheme() {
+      const img = document.getElementById("officeBgImg");
+      img.src = officeTheme === "dot" ? "./office-cyworld.png" : "./office-modern-crew.png";
+      document.getElementById("modeDotBtn").classList.toggle("primary", officeTheme === "dot");
+      document.getElementById("modeModernBtn").classList.toggle("primary", officeTheme === "modern");
+      renderHotspots();
+    }
+
     function renderHotspots() {
       const hotspots = document.getElementById("hotspots");
       const chips = document.getElementById("chipsRow");
@@ -669,11 +678,11 @@
         const hs = document.createElement("div");
         hs.className = "hotspot";
         hs.id = "hs-" + a.id;
-        hs.style.left = a.x + "%";
-        hs.style.top = a.y + "%";
+        hs.style.left = (officeTheme === "dot" ? a.x : a.mx) + "%";
+        hs.style.top = (officeTheme === "dot" ? a.y : a.my) + "%";
         hs.innerHTML = bubblesOn
-          ? `<div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.id} · ${a.status}</div><div class="pulse"></div>`
-          : `<div class="bubble-tag" style="padding:2px 7px;font-size:10px;"><span class="dot" style="background:${a.color}"></span>${a.id}</div>`;
+          ? `<div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.id} · ${a.status}</div>`
+          : `<div style="width:40px;height:40px;border-radius:50%;"></div>`;
         hs.onclick = () => openCmdModal(a);
         hotspots.appendChild(hs);
 
@@ -853,6 +862,16 @@
       localStorage.removeItem("sunny_usage_map");
       renderUsage();
     };
+    document.getElementById("modeDotBtn").onclick = () => {
+      officeTheme = "dot";
+      localStorage.setItem("sunny_office_theme", "dot");
+      renderOfficeTheme();
+    };
+    document.getElementById("modeModernBtn").onclick = () => {
+      officeTheme = "modern";
+      localStorage.setItem("sunny_office_theme", "modern");
+      renderOfficeTheme();
+    };
     document.getElementById("bubbleToggleBtn").onclick = (e) => {
       bubblesOn = !bubblesOn;
       e.target.textContent = bubblesOn ? "💬 말풍선 ON" : "💬 말풍선 OFF";
@@ -959,7 +978,7 @@
     };
 
     initRoomKey();
-    renderHotspots();
+    renderOfficeTheme();
     renderUsage();
     renderMentionChips();
     if (officeKey) fetchMessages();
