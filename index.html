@@ -584,6 +584,15 @@
     body.dark .modal input, body.dark .modal textarea { background: var(--card-soft); color: var(--text); }
     body.dark .blog-field input, body.dark .blog-field select, body.dark .blog-field textarea { background: var(--card-soft); color: var(--text); }
     body.dark .modal-backdrop { background: rgba(0,0,0,0.68); }
+
+    /* 좁은 휴대폰 화면에서도 회의실 상단바 한 줄 유지 */
+    @media (max-width: 400px) {
+      .chat-topbar { padding: 9px 9px; gap: 4px; }
+      .chat-actions { gap: 3px; }
+      .chat-actions .btn { padding: 6px 7px !important; font-size: 11px !important; }
+      .chat-title-wrap > div:last-child { font-size: 14px !important; }
+      .chip { font-size: 12.5px; padding: 6px 10px; }
+    }
   </style>
 </head>
 <body>
