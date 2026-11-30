@@ -1242,13 +1242,19 @@
     }
 
     function updateAssistantStatuses(msgs) {
+      let changed = false;
       ASSISTANTS.forEach((a) => {
         const hit = [...msgs].reverse().find((m) => (m.sender_name || "").includes(a.id));
         if (hit) {
           const snippet = (hit.content || "").replace(/\s+/g, " ").trim().slice(0, 14);
-          a.status = snippet ? `${snippet}…` : "대화 참여 중";
+          const next = snippet ? `${snippet}…` : "대화 참여 중";
+          if (next !== a.status) {
+            a.status = next;
+            changed = true;
+          }
         }
       });
+      return changed;
     }
 
     // 회의실 화면을 다시 그릴 필요가 있는지 판단하는 서명 (새 ID · 검색어 · 고정 필터 · 고정 개수)
@@ -1267,8 +1273,8 @@
         const msgs = await fetchRecentMessages(50);
         lastChatList = msgs;
         // Star-Office-UI 스타일: 최근 대화 기준 비서 상태 자동 갱신
-        updateAssistantStatuses(msgs);
-        renderHotspots();
+        const statusChanged = updateAssistantStatuses(msgs);
+        if (statusChanged) renderHotspots();
 
         const sig = chatSignature(msgs);
         // 새 글이나 검색·고정 상태 변화가 없으면 DOM을 다시 그리지 않아요 (읽던 위치 유지)
@@ -1854,10 +1860,14 @@
       }
       try {
         const msgs = await fetchRecentMessages(12);
-        updateAssistantStatuses(msgs);
+        const statusChanged = updateAssistantStatuses(msgs);
         renderActivityLog(msgs);
-        relayState = detectRelay(msgs);
-        renderHotspots();
+        const nextRelay = detectRelay(msgs);
+        const relayKey = (s) => s.pairs.map((p) => p[0].id + ">" + p[1].id).join(",") + "|" + s.active.map((a) => a.id).join(",");
+        const relayChanged = relayKey(nextRelay) !== relayKey(relayState);
+        relayState = nextRelay;
+        if (statusChanged || relayChanged) renderHotspots();
+        else applyRelayOverlay();
       } catch (e) {
         if (box) box.innerHTML = `<div class="activity-empty">활동을 불러오지 못했어요 (${escapeHtml(e.message)})</div>`;
       }
