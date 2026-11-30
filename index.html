@@ -1361,8 +1361,10 @@
         renderedMaxId = maxId;
         return true;
       } catch (e) {
-        box.innerHTML = `<div style="color:var(--red);font-size:13px;">불러오기 실패: ${escapeHtml(e.message)}</div>`;
-        renderedSignature = "";
+        if (box.dataset.loaded !== "1") {
+          box.innerHTML = `<div style="color:var(--red);font-size:13px;">불러오기 실패: ${escapeHtml(e.message)}</div>`;
+          renderedSignature = "";
+        }
         return false;
       }
     }
