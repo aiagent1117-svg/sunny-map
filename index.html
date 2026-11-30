@@ -308,6 +308,32 @@
       border: 1px solid var(--border);
       display: block;
     }
+    /* 회의실 사진 여러 장 미리보기 (가로 썸네일 목록) */
+    .attach-strip {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+      margin-bottom: 6px;
+      padding: 2px 2px 4px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .attach-strip.open { display: flex; }
+    .attach-count { flex: 0 0 auto; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+    .attach-thumb { position: relative; flex: 0 0 auto; display: block; }
+    .attach-thumb img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: block;
+      cursor: zoom-in;
+    }
+    .attach-thumb .attach-remove { top: -6px; right: -6px; width: 20px; height: 20px; font-size: 11px; }
+    .attach-thumb .attach-remove:disabled { opacity: 0.5; cursor: default; }
     .attach-remove {
       position: absolute;
       top: -7px;
@@ -903,12 +929,9 @@
 
         <div class="chat-bottom">
           <div class="chips-row" id="mentionChips" style="padding:2px 0 4px;"></div>
-          <div class="attach-preview" id="chatAttachPreview">
-            <img id="chatAttachImg" alt="첨부 사진 미리보기" />
-            <button type="button" class="attach-remove" id="chatAttachRemove">✕</button>
-          </div>
+          <div class="attach-strip" id="chatAttachPreview" aria-live="polite"></div>
           <form class="chat-form" id="chatForm">
-            <button type="button" class="attach-btn" id="chatAttachBtn" title="사진 첨부">📷</button>
+            <button type="button" class="attach-btn" id="chatAttachBtn" title="사진 첨부 (여러 장 선택 가능)">📷</button>
             <input type="text" id="chatInput" placeholder="메시지 입력... (@지니, @전체)" />
             <button type="submit" class="btn primary">전송</button>
           </form>
@@ -958,7 +981,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 숨김 파일 선택 (회의실 · 블로그 공용 사진 첨부) -->
-  <input type="file" id="chatImageInput" accept="image/*" style="display:none;" />
+  <input type="file" id="chatImageInput" accept="image/*" multiple style="display:none;" />
   <input type="file" id="blogImageInput" accept="image/*" style="display:none;" />
 
   <script>
@@ -978,7 +1001,9 @@
     let officeRoomId = localStorage.getItem("sunny_office_room_id") || "room_b00d1d45";
     let officeKey = "";
     let relayOn = localStorage.getItem("sunny_relay_on") === "1";
-    let chatImageData = null;
+    const MAX_CHAT_IMAGES = 10;
+    let chatImages = [];
+    let chatSending = false;
     let blogImageData = null;
     let viewFont = localStorage.getItem("sunny_view_font") || "medium";
     let viewTheme = localStorage.getItem("sunny_view_theme") || "light";
@@ -1131,17 +1156,54 @@
       });
     }
 
-    function setChatImage(dataUrl) {
-      chatImageData = dataUrl;
+    // 회의실 사진 여러 장: 선택한 사진을 가로 썸네일 목록으로 보여 주고, ×로 한 장씩 뺍니다.
+    function renderChatAttach() {
       const wrap = document.getElementById("chatAttachPreview");
-      const img = document.getElementById("chatAttachImg");
-      if (dataUrl) {
-        img.src = dataUrl;
-        wrap.classList.add("open");
-      } else {
-        img.removeAttribute("src");
+      if (!wrap) return;
+      if (!chatImages.length) {
+        wrap.innerHTML = "";
         wrap.classList.remove("open");
+        return;
       }
+      wrap.classList.add("open");
+      wrap.innerHTML =
+        `<span class="attach-count">${chatImages.length}장</span>` +
+        chatImages.map((src, i) => `
+          <span class="attach-thumb">
+            <img src="${src}" alt="첨부 사진 ${i + 1}" data-preview-idx="${i}" />
+            <button type="button" class="attach-remove" data-remove-idx="${i}" title="이 사진 빼기"${chatSending ? " disabled" : ""}>✕</button>
+          </span>
+        `).join("");
+    }
+
+    function removeChatImage(idx) {
+      if (chatSending) return;
+      if (idx < 0 || idx >= chatImages.length) return;
+      chatImages.splice(idx, 1);
+      renderChatAttach();
+    }
+
+    function clearChatImages() {
+      chatImages = [];
+      renderChatAttach();
+    }
+
+    async function addChatImages(files) {
+      const list = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith("image/"));
+      if (!list.length) return alert("이미지 파일만 붙일 수 있어요.");
+      let skipped = 0;
+      for (const file of list) {
+        if (chatImages.length >= MAX_CHAT_IMAGES) { skipped += 1; continue; }
+        try {
+          const dataUrl = await compressImage(file);
+          if (chatImages.length >= MAX_CHAT_IMAGES) { skipped += 1; continue; }
+          chatImages.push(dataUrl);
+          renderChatAttach();
+        } catch (e) {
+          alert((file.name ? file.name + ": " : "") + (e.message || "사진을 처리하지 못했어요."));
+        }
+      }
+      if (skipped) alert(`사진은 한 번에 최대 ${MAX_CHAT_IMAGES}장까지 붙일 수 있어요. ${skipped}장은 넣지 않았어요.`);
     }
 
     function setBlogImage(dataUrl) {
@@ -1163,10 +1225,10 @@
     async function attachImage(file, target) {
       if (!file) return;
       if (!file.type || !file.type.startsWith("image/")) return alert("이미지 파일만 붙일 수 있어요.");
+      if (target !== "blog") return addChatImages([file]);
       try {
         const dataUrl = await compressImage(file);
-        if (target === "blog") setBlogImage(dataUrl);
-        else setChatImage(dataUrl);
+        setBlogImage(dataUrl);
       } catch (e) {
         alert(e.message || "사진을 처리하지 못했어요.");
       }
@@ -1453,7 +1515,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "전송 실패");
-      await fetchMessages({ force: true, forceBottom: true });
+      if (!opts.skipRefresh) await fetchMessages({ force: true, forceBottom: true });
       return data;
     }
 
@@ -1935,11 +1997,18 @@
     // 📷 사진 첨부 (회의실)
     document.getElementById("chatAttachBtn").onclick = () => document.getElementById("chatImageInput").click();
     document.getElementById("chatImageInput").onchange = async (e) => {
-      const file = e.target.files && e.target.files[0];
+      const files = e.target.files ? Array.from(e.target.files) : [];
       e.target.value = "";
-      await attachImage(file, "chat");
+      if (files.length) await addChatImages(files);
     };
-    document.getElementById("chatAttachRemove").onclick = () => setChatImage(null);
+    document.getElementById("chatAttachPreview").addEventListener("click", (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const rm = t.closest("[data-remove-idx]");
+      if (rm) return removeChatImage(Number(rm.dataset.removeIdx));
+      const thumb = t.closest("[data-preview-idx]");
+      if (thumb) openLightbox(thumb.src);
+    });
 
     // 📷 사진 첨부 (블로그)
     document.getElementById("blogAttachBtn").onclick = () => document.getElementById("blogImageInput").click();
@@ -2152,16 +2221,51 @@
     };
     document.getElementById("chatForm").onsubmit = async (e) => {
       e.preventDefault();
+      if (chatSending) return;
       const inp = document.getElementById("chatInput");
+      const btn = e.currentTarget.querySelector('button[type="submit"]');
       const txt = inp.value.trim();
-      if (!txt && !chatImageData) return;
-      // 답장(@제미나이)을 기다리지 않고 바로 보내고, 화면은 주기적으로 새로 고칩니다.
-      sendMessage(txt || "📷 사진을 보냈어요", { image_data: chatImageData || undefined }).catch((err) => {
-        alert("전송 실패: " + err.message);
-      });
-      inp.value = "";
-      setChatImage(null);
-      setTimeout(fetchMessages, 1200);
+      const images = chatImages.slice();
+      if (!txt && !images.length) return;
+      if (!officeKey) return alert("먼저 회의실 [🔑 키]에서 방 키를 연결해 주세요!");
+
+      const restoreBtn = () => {
+        chatSending = false;
+        btn.disabled = false;
+        btn.textContent = "전송";
+      };
+      chatSending = true;
+      btn.disabled = true;
+      renderChatAttach();
+
+      let sent = 0;
+      try {
+        if (!images.length) {
+          btn.textContent = "올리는 중…";
+          await sendMessage(txt, { skipRefresh: true });
+        } else {
+          // 선택한 사진을 순서대로 1장씩 전송합니다. 첫 사진에만 입력한 글을 함께 담아요.
+          for (let i = 0; i < images.length; i++) {
+            btn.textContent = `올리는 중 (${i + 1}/${images.length})…`;
+            await sendMessage(i === 0 ? txt : "", { image_data: images[i], skipRefresh: true });
+            sent += 1;
+          }
+        }
+        await fetchMessages({ force: true, forceBottom: true });
+        inp.value = "";
+        clearChatImages();
+      } catch (err) {
+        // 마지막에 한 장씩 보냈으므로, 올라간 사진만 빼고 남은 사진은 다시 보낼 수 있게 둡니다.
+        restoreBtn();
+        if (sent) chatImages = chatImages.slice(sent);
+        renderChatAttach();
+        alert(images.length
+          ? `사진 ${images.length}장 중 ${sent}장을 올렸어요. 전송 실패: ${err.message}`
+          : "전송 실패: " + err.message);
+        return;
+      }
+      restoreBtn();
+      renderChatAttach();
     };
 
     const memoEl = document.getElementById("dailyMemoInput");
