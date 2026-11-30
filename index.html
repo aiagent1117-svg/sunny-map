@@ -1233,15 +1233,24 @@
     async function fetchRecentMessages(limit) {
       if (!officeKey) return [];
       const isOwner = officeKey.startsWith("owner_");
-      const url = isOwner
-        ? `${OFFICE_API}/api/owner/messages?since=0&limit=${limit}`
-        : `${OFFICE_API}/api/messages?since=0&limit=${limit}`;
+      const base = isOwner
+        ? `${OFFICE_API}/api/owner/messages`
+        : `${OFFICE_API}/api/messages`;
       const headers = { "Authorization": "Bearer " + officeKey };
       if (isOwner) headers["X-Room-Id"] = officeRoomId;
-      const res = await fetch(url, { headers });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      return data.messages || [];
+
+      let since = 0;
+      let all = [];
+      for (let page = 0; page < 15; page++) {
+        const res = await fetch(`${base}?since=${since}&limit=100`, { headers });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const chunk = data.messages || [];
+        all = all.concat(chunk);
+        if (!data.has_more || !data.next_since || data.next_since <= since) break;
+        since = data.next_since;
+      }
+      return limit && all.length > limit ? all.slice(-limit) : all;
     }
 
     function updateAssistantStatuses(msgs) {
