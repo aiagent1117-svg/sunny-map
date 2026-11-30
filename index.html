@@ -277,38 +277,134 @@
     }
     .chip.active { background: #fdf0f2; border-color: var(--pink); color: #8f3d4d; }
 
-    /* Usage Dashboard */
-    .usage-summary {
-      display: flex;
+    /* 보기 설정 (글자 크기 · 테마) */
+    .view-panel {
+      display: none;
       flex-wrap: wrap;
-      gap: 10px;
       align-items: center;
-      font-size: 13px;
+      gap: 8px 10px;
+      padding: 8px 12px;
+      background: #fffbeb;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
       font-weight: 700;
-      margin-bottom: 12px;
-      padding: 10px 14px;
-      background: var(--card-soft);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      color: var(--muted);
     }
-    .usage-grid {
+    .view-panel.open { display: flex; }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: #fff; }
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button.on { background: #8c4f19; color: #fff; }
+
+    /* 회의실 사진 첨부 */
+    .attach-btn {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      place-items: center;
+      padding: 0;
     }
-    @media (max-width: 520px) { .usage-grid { grid-template-columns: 1fr; } }
-    .usage-card {
+    .attach-preview { display: none; position: relative; margin-bottom: 6px; width: fit-content; }
+    .attach-preview.open { display: block; }
+    .attach-preview img {
+      max-height: 110px;
+      max-width: min(220px, 70vw);
+      border-radius: 12px;
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      background: var(--card-soft);
+      display: block;
     }
-    .usage-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .usage-pct { font-size: 26px; font-weight: 800; }
-    .bar-track { height: 8px; border-radius: 999px; background: #e8e1d7; overflow: hidden; margin: 8px 0; }
-    .bar-fill { height: 100%; border-radius: 999px; background: var(--green); transition: width 0.3s ease; }
-    .bar-fill.warn { background: var(--amber); }
-    .bar-fill.danger { background: var(--red); }
+    .attach-remove {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.12);
+      background: #fff;
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .msg-bubble.has-img { padding: 6px; }
+    .msg-img-wrap { position: relative; min-width: 120px; min-height: 70px; }
+    .msg-img {
+      display: block;
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 12px;
+      cursor: zoom-in;
+      background: #e2e8f0;
+    }
+    .msg-img-loading { font-size: 12px; color: #64748b; padding: 8px 4px; }
+    .msg-img-caption { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; padding: 6px 6px 2px; }
+
+    /* 사진 크게 보기 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 8, 6, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 80;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; object-fit: contain; }
+
+    /* 블로그 작업실 */
+    .blog-field { margin-bottom: 12px; }
+    .blog-field > label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .blog-field input, .blog-field select, .blog-field textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--card-soft);
+      color: var(--text);
+    }
+    .blog-field textarea { min-height: 78px; resize: vertical; }
+    .type-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .blog-submit {
+      width: 100%;
+      justify-content: center;
+      padding: 13px 16px;
+      font-size: 15px;
+      border-radius: 14px;
+      background: var(--pink);
+      border-color: var(--pink);
+      color: #fff;
+    }
+    .blog-hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -355,11 +451,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 14px;
+      padding: 10px 12px;
       background: rgba(255,255,255,0.94);
       border-bottom: 1px solid var(--border);
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: nowrap;
     }
+    .chat-title-wrap { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+    .chat-title-wrap > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-actions { display: flex; gap: 4px; flex-wrap: nowrap; align-items: center; flex-shrink: 0; }
     .chat-messages {
       flex: 1;
       overflow-y: auto;
@@ -375,7 +475,7 @@
     .msg-bubble {
       padding: 10px 13px;
       border-radius: 16px;
-      font-size: 14px;
+      font-size: var(--chat-font, 14px);
       line-height: 1.45;
       white-space: pre-wrap;
       word-break: break-word;
@@ -440,6 +540,50 @@
     }
     .modal textarea { min-height: 82px; resize: vertical; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* 🌙 다크모드 */
+    body.dark {
+      --bg: #14120f;
+      --card: #1e1b17;
+      --card-soft: #262220;
+      --border: #3a332c;
+      --text: #f2ece4;
+      --muted: #a89a8b;
+      --shadow: 0 8px 24px rgba(0,0,0,0.45);
+      --green-bg: #123524;
+      --amber-bg: #3a2a10;
+      --red-bg: #3b1c1c;
+    }
+    body.dark header h1 { color: var(--text); }
+    body.dark .brand-avatar { border-color: #3a332c; }
+    body.dark .hero-card { background: linear-gradient(135deg, #221e1a 0%, #2c251d 100%); }
+    body.dark .hero-pill { background: #1b2b3c; color: #9cc4ea; border-color: #2b415a; }
+    body.dark .tabs { background: var(--card); }
+    body.dark .tab-btn.active { background: #b06a2a; }
+    body.dark .skin-item { background: var(--card-soft); }
+    body.dark .skin-item.active { background: #3a262a; }
+    body.dark .chip { background: var(--card-soft); color: var(--text); }
+    body.dark .btn { background: var(--card-soft); color: var(--text); }
+    body.dark .btn.primary { background: var(--pink); border-color: var(--pink); color: #fff; }
+    body.dark .zoom-btn { background: rgba(30,27,23,0.92); color: var(--text); border-color: rgba(255,255,255,0.25); }
+    body.dark .chat-fullscreen { background: #15181d; }
+    body.dark .chat-topbar { background: rgba(30,27,23,0.97); }
+    body.dark .msg-sender { color: #a9b6c4; }
+    body.dark .msg-row.other .msg-bubble { background: #2b2824; color: #f2ece4; }
+    body.dark .msg-row.mine .msg-bubble { background: #7d6a33; color: #fff9e9; }
+    body.dark .msg-id { color: #8d8d8d; }
+    body.dark .chat-bottom { background: #1b1815; }
+    body.dark .chat-form input, body.dark .key-row input { background: #14120f; color: var(--text); }
+    body.dark .attach-btn { background: #262220; color: var(--text); }
+    body.dark .msg-img { background: #333; }
+    body.dark .key-drawer { background: #2a2418; }
+    body.dark .view-panel { background: #2a2418; }
+    body.dark .seg { background: #1b1815; }
+    body.dark .seg button.on { background: #b06a2a; }
+    body.dark .modal { background: var(--card); color: var(--text); }
+    body.dark .modal input, body.dark .modal textarea { background: var(--card-soft); color: var(--text); }
+    body.dark .blog-field input, body.dark .blog-field select, body.dark .blog-field textarea { background: var(--card-soft); color: var(--text); }
+    body.dark .modal-backdrop { background: rgba(0,0,0,0.68); }
   </style>
 </head>
 <body>
@@ -460,7 +604,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="map">🗺️ 맵</button>
       <button class="tab-btn" data-tab="chat">💬 회의실</button>
-      <button class="tab-btn" data-tab="usage">⚡ AI한도</button>
+      <button class="tab-btn" data-tab="blog">✍️ 블로그</button>
     </div>
 
     <!-- 1. 오피스 맵 -->
@@ -515,18 +659,67 @@
       </section>
     </div>
 
-    <!-- 2. 비서 사용량 -->
-    <div class="panel" id="panel-usage">
+    <!-- 3. ✍️ 블로그 작업실 -->
+    <div class="panel" id="panel-blog">
       <section class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <div>
-            <h2 style="margin:0;font-size:18px;">📊 비서 사용량</h2>
-            <p style="margin:2px 0 0;font-size:12.5px;color:var(--muted);">위험 &lt;10% · 임박 &lt;30% · 6시간 지나면 갱신 권장</p>
-          </div>
-          <button class="btn" id="resetUsageBtn">초기화</button>
+        <div style="margin-bottom:12px;">
+          <h2 style="margin:0 0 3px;font-size:18px;font-weight:800;">✍️ 블로그 작업실</h2>
+          <p style="margin:0;font-size:12.5px;color:var(--muted);">'써니의 작은 기록방' 초안을 회의실 비서에게 한 번에 맡겨요.</p>
         </div>
-        <div class="usage-summary" id="usageSummary"></div>
-        <div class="usage-grid" id="usageGrid"></div>
+
+        <div class="blog-field">
+          <label>글 유형</label>
+          <div class="type-chips" id="blogTypeChips"></div>
+        </div>
+
+        <div class="blog-field">
+          <label>주제 · 제목</label>
+          <input type="text" id="blogTopicInput" placeholder="예: 물금 카페석구 다녀온 날" />
+        </div>
+
+        <div class="blog-field">
+          <label>장소 (선택)</label>
+          <input type="text" id="blogPlaceInput" placeholder="예: 양산 물금 카페석구" />
+        </div>
+
+        <div class="blog-field">
+          <label>키워드 (쉼표로 구분)</label>
+          <input type="text" id="blogKeywordsInput" placeholder="예: 물금카페, 양산카페, 카페석구" />
+        </div>
+
+        <div class="blog-field">
+          <label>담당 비서</label>
+          <select id="blogAssistantSelect">
+            <option value="@지니">@지니 (피클)</option>
+            <option value="@제미나이" selected>@제미나이</option>
+            <option value="@전체">@전체 (모두)</option>
+            <option value="@뮤즈">@뮤즈</option>
+            <option value="@부이">@부이</option>
+            <option value="@큐">@큐</option>
+            <option value="@키링">@키링</option>
+            <option value="@인스팅트">@인스팅트</option>
+          </select>
+        </div>
+
+        <div class="blog-field">
+          <label>추가 메모 (선택)</label>
+          <textarea id="blogMemoInput" placeholder="예: 너무 광고 같지 않게, 마지막에 다음 방문 계획 넣기"></textarea>
+        </div>
+
+        <div class="blog-field">
+          <label>사진 첨부 (선택)</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn" id="blogAttachBtn">📷 사진 고르기</button>
+            <span style="font-size:12px;color:var(--muted);" id="blogPhotoHint">없음</span>
+          </div>
+          <div class="attach-preview" id="blogAttachPreview" style="margin-top:8px;">
+            <img id="blogAttachImg" alt="첨부 사진 미리보기" />
+            <button type="button" class="attach-remove" id="blogAttachRemove">✕</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn blog-submit" id="blogSendBtn">📨 회의실에 초안 요청 보내기</button>
+        <div class="blog-hint">제목 후보 3개 · 본문 · 태그 형식으로 요청 문구를 자동으로 만들어 보내요. 보내면 💬 회의실 탭으로 이동합니다.</div>
       </section>
     </div>
 
@@ -534,14 +727,29 @@
     <div class="panel" id="panel-chat">
       <div class="chat-fullscreen">
         <div class="chat-topbar">
-          <div style="min-width:0;flex-shrink:0;">
-            <div style="font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap;">써니의개인오피스</div>
-            <div style="font-size:15px;font-weight:800;white-space:nowrap;">💬 비서 회의실</div>
+          <div class="chat-title-wrap">
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">써니의개인오피스</div>
+            <div style="font-size:15px;font-weight:800;">💬 비서 회의실</div>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:nowrap;align-items:center;">
-            <button class="btn" id="openInviteModalBtn" style="padding:6px 10px;font-size:12px;white-space:nowrap;">👥 초대</button>
-            <button class="btn" id="toggleKeyDrawerBtn" style="padding:6px 10px;font-size:12px;white-space:nowrap;">🔑 키</button>
-            <button class="btn" id="refreshChatBtn" style="padding:6px 10px;font-size:12px;white-space:nowrap;">🔄</button>
+          <div class="chat-actions">
+            <button class="btn" id="openInviteModalBtn" style="padding:6px 9px;font-size:12px;white-space:nowrap;">👥 초대</button>
+            <button class="btn" id="toggleKeyDrawerBtn" style="padding:6px 9px;font-size:12px;white-space:nowrap;">🔑 키</button>
+            <button class="btn" id="refreshChatBtn" style="padding:6px 9px;font-size:12px;white-space:nowrap;">🔄</button>
+            <button class="btn" id="viewToggleBtn" style="padding:6px 9px;font-size:12px;white-space:nowrap;">⚙️</button>
+          </div>
+        </div>
+
+        <div class="view-panel" id="viewPanel">
+          <span>글자</span>
+          <div class="seg" id="fontSeg">
+            <button type="button" data-font="small">작게</button>
+            <button type="button" data-font="medium">보통</button>
+            <button type="button" data-font="large">크게</button>
+          </div>
+          <span>테마</span>
+          <div class="seg" id="themeSeg">
+            <button type="button" data-theme="light">☀️ 기본</button>
+            <button type="button" data-theme="dark">🌙 다크</button>
           </div>
         </div>
 
@@ -558,8 +766,13 @@
 
         <div class="chat-bottom">
           <div class="chips-row" id="mentionChips" style="padding:2px 0 4px;"></div>
+          <div class="attach-preview" id="chatAttachPreview">
+            <img id="chatAttachImg" alt="첨부 사진 미리보기" />
+            <button type="button" class="attach-remove" id="chatAttachRemove">✕</button>
+          </div>
           <form class="chat-form" id="chatForm">
-            <input type="text" id="chatInput" placeholder="메시지 입력... (@지니, @전체 등)" />
+            <button type="button" class="attach-btn" id="chatAttachBtn" title="사진 첨부">📷</button>
+            <input type="text" id="chatInput" placeholder="메시지 입력... (@지니, @전체)" />
             <button type="submit" class="btn primary">전송</button>
           </form>
         </div>
@@ -601,19 +814,12 @@
     </div>
   </div>
 
-  <!-- 사용량 입력 팝업 -->
-  <div class="modal-backdrop" id="usageModalBackdrop">
-    <div class="modal">
-      <h3 id="usageModalTitle">잔여량 입력</h3>
-      <p>남은 퍼센트(%)와 리셋 안내를 기록해 두세요.</p>
-      <input type="number" id="usagePctInput" min="0" max="100" step="0.1" placeholder="남은 비율 % (예: 85)" />
-      <input type="text" id="usageResetInput" placeholder="리셋 예정 (예: 내일 오전 9시 또는 3일 후)" />
-      <div class="modal-actions">
-        <button class="btn" id="usageModalClose">취소</button>
-        <button class="btn primary" id="usageModalSave">저장</button>
-      </div>
-    </div>
-  </div>
+  <!-- 사진 크게 보기 -->
+  <div class="lightbox" id="imgLightbox"><img id="imgLightboxImg" alt="첨부 사진 크게 보기" /></div>
+
+  <!-- 숨김 파일 선택 (회의실 · 블로그 공용 사진 첨부) -->
+  <input type="file" id="chatImageInput" accept="image/*" style="display:none;" />
+  <input type="file" id="blogImageInput" accept="image/*" style="display:none;" />
 
   <script>
     const ASSISTANTS = [
@@ -632,8 +838,14 @@
     let officeTheme = localStorage.getItem("sunny_office_theme") || "dot";
     let officeRoomId = localStorage.getItem("sunny_office_room_id") || "room_b00d1d45";
     let officeKey = "";
-    let editingUsageId = null;
-    let usageMap = JSON.parse(localStorage.getItem("sunny_usage_map") || "{}");
+    let relayOn = localStorage.getItem("sunny_relay_on") === "1";
+    let chatImageData = null;
+    let blogImageData = null;
+    let viewFont = localStorage.getItem("sunny_view_font") || "medium";
+    let viewTheme = localStorage.getItem("sunny_view_theme") || "light";
+    let blogType = "일상";
+    const CHAT_FONT_SIZES = { small: "13px", medium: "14px", large: "16.5px" };
+    const imageCache = new Map();
 
     function initRoomKey() {
       const hash = window.location.hash || "";
@@ -711,59 +923,140 @@
 
     // 자리에서 고정 근무
 
-    function renderUsage() {
-      let ok = 0, warn = 0, danger = 0, unknown = 0;
-      const now = Date.now();
-      const cards = ASSISTANTS.map((a) => {
-        const u = usageMap[a.id];
-        if (!u || u.pct === null || u.pct === undefined) {
-          unknown++;
-          return `
-            <div class="usage-card">
-              <div class="usage-head"><strong>${a.emoji} ${a.id}</strong><span class="badge muted">미확인</span></div>
-              <div class="usage-pct" style="color:var(--muted);">-- %</div>
-              <div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>
-              <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">아직 입력된 기록이 없어요</div>
-              <button class="btn" onclick="openUsageModal('${a.id}')">잔여 입력</button>
-            </div>
-          `;
-        }
-        const pct = Number(u.pct);
-        const stale = now - u.updatedAt > 6 * 3600 * 1000;
-        let cls = "ok", label = "정상";
-        if (pct < 10) { cls = "danger"; label = "위험"; danger++; }
-        else if (pct < 30) { cls = "warn"; label = "임박"; warn++; }
-        else { ok++; }
-        const minsAgo = Math.max(0, Math.floor((now - u.updatedAt) / 60000));
-        const timeStr = minsAgo < 60 ? `${minsAgo}분 전` : `${Math.floor(minsAgo / 60)}시간 전`;
-        return `
-          <div class="usage-card">
-            <div class="usage-head"><strong>${a.emoji} ${a.id}</strong><span class="badge ${cls}">${label}${stale ? " · 갱신필요" : ""}</span></div>
-            <div class="usage-pct">${pct}<span style="font-size:14px;font-weight:700;"> % 남음</span></div>
-            <div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">보고 ${timeStr}${u.reset ? " · 리셋: " + escapeHtml(u.reset) : ""}</div>
-            <button class="btn" onclick="openUsageModal('${a.id}')">잔여 입력</button>
-          </div>
-        `;
-      }).join("");
-
-      document.getElementById("usageSummary").innerHTML = `
-        <span style="color:var(--red);">● 위험 ${danger}</span>
-        <span style="color:var(--amber);">● 임박 ${warn}</span>
-        <span style="color:var(--green);">● 정상 ${ok}</span>
-        <span style="color:var(--muted);">● 미확인 ${unknown}</span>
-      `;
-      document.getElementById("usageGrid").innerHTML = cards;
+    // ⚙️ 보기 설정 (글자 크기 · 테마) 적용
+    function applyView() {
+      document.documentElement.style.setProperty("--chat-font", CHAT_FONT_SIZES[viewFont] || CHAT_FONT_SIZES.medium);
+      document.body.classList.toggle("dark", viewTheme === "dark");
+      document.querySelectorAll("#fontSeg button").forEach((b) => b.classList.toggle("on", b.dataset.font === viewFont));
+      document.querySelectorAll("#themeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.theme === viewTheme));
     }
 
-    window.openUsageModal = (id) => {
-      editingUsageId = id;
-      const cur = usageMap[id] || {};
-      document.getElementById("usageModalTitle").textContent = `${id} 잔여 사용량 입력`;
-      document.getElementById("usagePctInput").value = cur.pct ?? "";
-      document.getElementById("usageResetInput").value = cur.reset ?? "";
-      document.getElementById("usageModalBackdrop").classList.add("open");
-    };
+    // 사진 압축: 최대 변 900px · JPEG 0.72, 800KB(base64)를 넘으면 더 줄임
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const MAX_SIDE = 900;
+        const TARGET = 700 * 1024;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const ratio = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+          let w = Math.max(1, Math.round(img.width * ratio));
+          let h = Math.max(1, Math.round(img.height * ratio));
+          let quality = 0.72;
+          let dataUrl = "";
+          for (let attempt = 0; attempt < 9; attempt++) {
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            dataUrl = canvas.toDataURL("image/jpeg", quality);
+            if (dataUrl.length <= TARGET) break;
+            if (quality > 0.4) quality = Math.max(0.4, quality - 0.1);
+            else { w = Math.max(1, Math.round(w * 0.82)); h = Math.max(1, Math.round(h * 0.82)); }
+          }
+          if (dataUrl.length > TARGET) return reject(new Error("사진이 너무 커요. 다른 사진을 골라 주세요."));
+          resolve(dataUrl);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("사진을 읽지 못했어요.")); };
+        img.src = url;
+      });
+    }
+
+    function setChatImage(dataUrl) {
+      chatImageData = dataUrl;
+      const wrap = document.getElementById("chatAttachPreview");
+      const img = document.getElementById("chatAttachImg");
+      if (dataUrl) {
+        img.src = dataUrl;
+        wrap.classList.add("open");
+      } else {
+        img.removeAttribute("src");
+        wrap.classList.remove("open");
+      }
+    }
+
+    function setBlogImage(dataUrl) {
+      blogImageData = dataUrl;
+      const wrap = document.getElementById("blogAttachPreview");
+      const img = document.getElementById("blogAttachImg");
+      const hint = document.getElementById("blogPhotoHint");
+      if (dataUrl) {
+        img.src = dataUrl;
+        wrap.classList.add("open");
+        hint.textContent = "1장 첨부됨";
+      } else {
+        img.removeAttribute("src");
+        wrap.classList.remove("open");
+        hint.textContent = "없음";
+      }
+    }
+
+    async function attachImage(file, target) {
+      if (!file) return;
+      if (!file.type || !file.type.startsWith("image/")) return alert("이미지 파일만 붙일 수 있어요.");
+      try {
+        const dataUrl = await compressImage(file);
+        if (target === "blog") setBlogImage(dataUrl);
+        else setChatImage(dataUrl);
+      } catch (e) {
+        alert(e.message || "사진을 처리하지 못했어요.");
+      }
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      document.getElementById("imgLightboxImg").src = src;
+      document.getElementById("imgLightbox").classList.add("open");
+    }
+
+    async function fetchMessageImage(id) {
+      if (!officeKey) return null;
+      const isOwner = officeKey.startsWith("owner_");
+      const base = isOwner
+        ? `${OFFICE_API}/api/owner/messages/${id}/image`
+        : `${OFFICE_API}/api/messages/${id}/image`;
+      const headers = { "Authorization": "Bearer " + officeKey };
+      if (isOwner) headers["X-Room-Id"] = officeRoomId;
+      const res = await fetch(base, { headers });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.image_data || null;
+    }
+
+    async function loadBubbleImages() {
+      const nodes = Array.from(document.querySelectorAll("img[data-img-id]"));
+      for (const el of nodes) {
+        const id = Number(el.dataset.imgId);
+        const cached = imageCache.get(id);
+        if (cached) {
+          el.src = cached;
+          el.style.display = "block";
+          const loading = el.parentElement && el.parentElement.querySelector(".msg-img-loading");
+          if (loading) loading.remove();
+          continue;
+        }
+        try {
+          const src = await fetchMessageImage(id);
+          if (src) {
+            imageCache.set(id, src);
+            el.src = src;
+            el.style.display = "block";
+            const loading = el.parentElement && el.parentElement.querySelector(".msg-img-loading");
+            if (loading) loading.remove();
+          } else {
+            const wrap = el.closest(".msg-img-wrap");
+            if (wrap) wrap.innerHTML = '<div class="msg-img-loading">사진을 불러오지 못했어요</div>';
+          }
+        } catch (e) {
+          const wrap = el.closest(".msg-img-wrap");
+          if (wrap) wrap.innerHTML = '<div class="msg-img-loading">사진을 불러오지 못했어요</div>';
+        }
+      }
+    }
 
     function openCmdModal(a) {
       document.getElementById("modalTitle").textContent = `${a.emoji} ${a.name}`;
@@ -798,17 +1091,35 @@
         renderHotspots();
 
         const list = msgs.slice(-50);
+        const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+        const firstLoad = !box.dataset.loaded;
         box.innerHTML = list.map((m) => {
           const mine = m.sender_type === "owner";
+          const hasImg = Number(m.has_image) === 1 || Boolean(m.image_data);
+          const inlineSrc = m.image_data || "";
+          let bubble;
+          if (hasImg) {
+            const caption = m.content && m.content !== "📷 사진을 보냈어요"
+              ? `<div class="msg-img-caption">${escapeHtml(m.content)}</div>`
+              : "";
+            const imgTag = inlineSrc
+              ? `<img class="msg-img" src="${inlineSrc}" alt="첨부 사진" />`
+              : `<div class="msg-img-loading">📷 사진 불러오는 중…</div><img class="msg-img" data-img-id="${m.id}" alt="첨부 사진" style="display:none;" />`;
+            bubble = `${caption}<div class="msg-img-wrap">${imgTag}</div>`;
+          } else {
+            bubble = escapeHtml(m.content || "");
+          }
           return `
             <div class="msg-row ${mine ? "mine" : "other"}">
               ${mine ? "" : `<div class="msg-sender">${escapeHtml(m.sender_name || "")}</div>`}
-              <div class="msg-bubble">${escapeHtml(m.content || "")}</div>
+              <div class="msg-bubble${hasImg ? " has-img" : ""}">${bubble}</div>
               <div class="msg-id">#${m.id}</div>
             </div>
           `;
         }).join("") || '<div style="color:#475569;font-size:13px;text-align:center;margin-top:20px;">아직 대화가 없어요.</div>';
-        box.scrollTop = box.scrollHeight;
+        box.dataset.loaded = "1";
+        if (nearBottom || firstLoad) box.scrollTop = box.scrollHeight;
+        loadBubbleImages();
         return true;
       } catch (e) {
         box.innerHTML = `<div style="color:var(--red);font-size:13px;">불러오기 실패: ${escapeHtml(e.message)}</div>`;
@@ -816,31 +1127,130 @@
       }
     }
 
-    async function sendMessage(text) {
-      if (!officeKey) return alert("먼저 단톡방 탭에서 방 키를 연결해 주세요!");
+    async function sendMessage(text, opts = {}) {
+      if (!officeKey) return alert("먼저 회의실 [🔑 키]에서 방 키를 연결해 주세요!");
       const isOwner = officeKey.startsWith("owner_");
       const url = isOwner ? `${OFFICE_API}/api/owner/messages` : `${OFFICE_API}/api/messages`;
       const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + officeKey };
       if (isOwner) headers["X-Room-Id"] = officeRoomId;
+      const payload = { text };
+      if (opts.image_data) payload.image_data = opts.image_data;
+      if (opts.ask_gemini) payload.ask_gemini = true;
       const res = await fetch(url, {
         method: "POST",
         headers,
-        body: JSON.stringify({ text })
+        body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error("전송 실패");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "전송 실패");
       await fetchMessages();
+      return data;
     }
 
     function renderMentionChips() {
       const box = document.getElementById("mentionChips");
       const names = ["전체", ...ASSISTANTS.map((a) => a.id)];
-      box.innerHTML = names.map((n) => `<button type="button" class="chip" onclick="insertMention('${n}')">@${n}</button>`).join("");
+      const relayBtn = `<button type="button" class="chip${relayOn ? " active" : ""}" id="relayToggleChip" title="켜면 누르는 비서들이 순서대로 이어집니다">➡️ 릴레이 ${relayOn ? "ON" : "OFF"}</button>`;
+      const presets = [
+        { label: "지니→제미나이", text: "@지니 → @제미나이 " },
+        { label: "지니→뮤즈", text: "@지니 → @뮤즈 " }
+      ]
+        .map((p) => `<button type="button" class="chip" data-relay-preset="${escapeHtml(p.text)}">➡️ ${p.label}</button>`)
+        .join("");
+      const nameChips = names.map((n) => `<button type="button" class="chip" onclick="insertMention('${n}')">@${n}</button>`).join("");
+      box.innerHTML = relayBtn + presets + nameChips;
+      const toggle = document.getElementById("relayToggleChip");
+      toggle.onclick = () => {
+        relayOn = !relayOn;
+        localStorage.setItem("sunny_relay_on", relayOn ? "1" : "0");
+        renderMentionChips();
+      };
+      box.querySelectorAll("[data-relay-preset]").forEach((btn) => {
+        btn.onclick = () => {
+          const inp = document.getElementById("chatInput");
+          const cur = inp.value.trim();
+          inp.value = (cur ? cur + " " : "") + btn.dataset.relayPreset;
+          inp.focus();
+        };
+      });
     }
     window.insertMention = (name) => {
       const inp = document.getElementById("chatInput");
-      inp.value = `@${name} ` + inp.value;
+      const cur = inp.value;
+      if (relayOn) {
+        // 릴레이 모드: 입력창 뒤에 ` → @이름`으로 순서대로 붙입니다.
+        inp.value = (cur.trim() ? cur.trimEnd() + " → " : "") + `@${name} `;
+      } else {
+        inp.value = `@${name} ` + cur;
+      }
       inp.focus();
     };
+
+    // ✍️ 블로그 작업실
+    const BLOG_TYPES = ["일상", "맛집", "여행", "정보"];
+
+    function renderBlogTypes() {
+      const box = document.getElementById("blogTypeChips");
+      box.innerHTML = BLOG_TYPES.map(
+        (t) => `<button type="button" class="chip${t === blogType ? " active" : ""}" data-blog-type="${t}">${t}</button>`
+      ).join("");
+      box.querySelectorAll("[data-blog-type]").forEach((b) => {
+        b.onclick = () => {
+          blogType = b.dataset.blogType;
+          renderBlogTypes();
+        };
+      });
+    }
+
+    function buildBlogPrompt() {
+      const topic = document.getElementById("blogTopicInput").value.trim();
+      const place = document.getElementById("blogPlaceInput").value.trim();
+      const keywords = document.getElementById("blogKeywordsInput").value.trim();
+      const memo = document.getElementById("blogMemoInput").value.trim();
+      const who = document.getElementById("blogAssistantSelect").value;
+      const lines = [
+        `${who} 블로그 초안 부탁드려요.`,
+        "블로그: 네이버 '써니의 작은 기록방'",
+        `글 유형: ${blogType}`,
+        `주제: ${topic || "(비어 있음 — 주제는 네가 제안해도 좋아)"}`
+      ];
+      if (place) lines.push(`장소: ${place}`);
+      if (keywords) lines.push(`키워드: ${keywords}`);
+      if (memo) lines.push(`추가 메모: ${memo}`);
+      if (blogImageData) lines.push("사진: 1장 함께 첨부했어요. 사진 내용도 글에 자연스럽게 녹여 주세요.");
+      lines.push(
+        "",
+        "[작성 형식]",
+        "1) 제목 후보 3개 (검색에 잘 걸리는 제목, 각각 다른 느낌으로)",
+        "2) 본문 (도입-본문-마무리, 900~1300자, 써니님 1인칭의 담백하고 다정한 말투, 과장된 광고 표현 금지)",
+        "3) 태그 15개 (#형태, 한 줄로)",
+        "4) 사진을 넣기 좋은 자리 추천 (사진이 있다면)"
+      );
+      return lines.join("\n");
+    }
+
+    async function sendBlogDraft() {
+      const topic = document.getElementById("blogTopicInput").value.trim();
+      if (!topic && !blogImageData) return alert("주제를 적어 주세요. (사진만으로도 요청할 수 있어요)");
+      if (!officeKey) return alert("먼저 💬 회의실 [🔑 키]에서 연결해 주세요.");
+      const who = document.getElementById("blogAssistantSelect").value;
+      const btn = document.getElementById("blogSendBtn");
+      btn.disabled = true;
+      btn.textContent = "전송 중...";
+      try {
+        await sendMessage(buildBlogPrompt(), {
+          image_data: blogImageData || undefined,
+          ask_gemini: who === "@전체" || who === "@제미나이"
+        });
+        setBlogImage(null);
+        document.querySelector('[data-tab="chat"]').click();
+      } catch (e) {
+        alert("초안 요청 전송 실패: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📨 회의실에 초안 요청 보내기";
+      }
+    }
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -869,24 +1279,70 @@
       document.getElementById("modalBackdrop").classList.remove("open");
       document.querySelector('[data-tab="chat"]').click();
     };
-    document.getElementById("usageModalClose").onclick = () => document.getElementById("usageModalBackdrop").classList.remove("open");
-    document.getElementById("usageModalSave").onclick = () => {
-      const pct = parseFloat(document.getElementById("usagePctInput").value);
-      if (isNaN(pct) || pct < 0 || pct > 100) return alert("0~100 사이 숫자를 입력해 주세요.");
-      usageMap[editingUsageId] = {
-        pct,
-        reset: document.getElementById("usageResetInput").value.trim(),
-        updatedAt: Date.now()
-      };
-      localStorage.setItem("sunny_usage_map", JSON.stringify(usageMap));
-      document.getElementById("usageModalBackdrop").classList.remove("open");
-      renderUsage();
+    // ⚙️ 보기 설정
+    document.getElementById("viewToggleBtn").onclick = () => {
+      document.getElementById("viewPanel").classList.toggle("open");
     };
-    document.getElementById("resetUsageBtn").onclick = () => {
-      if (!confirm("사용량 기록을 모두 초기화할까요?")) return;
-      usageMap = {};
-      localStorage.removeItem("sunny_usage_map");
-      renderUsage();
+    document.querySelectorAll("#fontSeg button").forEach((b) => {
+      b.onclick = () => {
+        viewFont = b.dataset.font;
+        localStorage.setItem("sunny_view_font", viewFont);
+        applyView();
+      };
+    });
+    document.querySelectorAll("#themeSeg button").forEach((b) => {
+      b.onclick = () => {
+        viewTheme = b.dataset.theme;
+        localStorage.setItem("sunny_view_theme", viewTheme);
+        applyView();
+      };
+    });
+
+    // 📷 사진 첨부 (회의실)
+    document.getElementById("chatAttachBtn").onclick = () => document.getElementById("chatImageInput").click();
+    document.getElementById("chatImageInput").onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      await attachImage(file, "chat");
+    };
+    document.getElementById("chatAttachRemove").onclick = () => setChatImage(null);
+
+    // 📷 사진 첨부 (블로그)
+    document.getElementById("blogAttachBtn").onclick = () => document.getElementById("blogImageInput").click();
+    document.getElementById("blogImageInput").onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      await attachImage(file, "blog");
+    };
+    document.getElementById("blogAttachRemove").onclick = () => setBlogImage(null);
+    document.getElementById("blogSendBtn").onclick = sendBlogDraft;
+
+    // 붙여넣기로 사진 첨부
+    document.addEventListener("paste", async (e) => {
+      const chatActive = document.getElementById("panel-chat").classList.contains("active");
+      const blogActive = document.getElementById("panel-blog").classList.contains("active");
+      if (!chatActive && !blogActive) return;
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const it of items) {
+        if (it.type && it.type.startsWith("image/")) {
+          const file = it.getAsFile && it.getAsFile();
+          if (file) {
+            e.preventDefault();
+            await attachImage(file, chatActive ? "chat" : "blog");
+            return;
+          }
+        }
+      }
+    });
+
+    // 사진 크게 보기
+    document.getElementById("chatMessages").addEventListener("click", (e) => {
+      const t = e.target;
+      if (t && t.classList && t.classList.contains("msg-img")) openLightbox(t.src);
+    });
+    document.getElementById("imgLightbox").onclick = () => {
+      document.getElementById("imgLightbox").classList.remove("open");
+      document.getElementById("imgLightboxImg").removeAttribute("src");
     };
     document.getElementById("modeDotBtn").onclick = () => {
       officeTheme = "dot";
@@ -998,9 +1454,18 @@
       e.preventDefault();
       const inp = document.getElementById("chatInput");
       const txt = inp.value.trim();
-      if (!txt) return;
-      await sendMessage(txt);
-      inp.value = "";
+      if (!txt && !chatImageData) return;
+      const btn = e.target.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await sendMessage(txt || "📷 사진을 보냈어요", { image_data: chatImageData || undefined });
+        inp.value = "";
+        setChatImage(null);
+      } catch (err) {
+        alert("전송 실패: " + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     };
 
     const memoEl = document.getElementById("dailyMemoInput");
@@ -1028,9 +1493,9 @@
     };
 
     initRoomKey();
+    applyView();
     renderOfficeTheme();
-    renderUsage();
-    if (officeKey) fetchMessages();
+    renderBlogTypes();
     renderMentionChips();
     if (officeKey) fetchMessages();
   </script>
