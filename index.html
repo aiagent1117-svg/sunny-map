@@ -573,9 +573,11 @@
     /* ⚡ 맵 협업 오버레이 (연결선 · 작업 펄스) */
     .map-overlay { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
     .map-overlay.hidden { display: none; }
-    .relay-line { fill: none; stroke-width: 0.7; stroke-linecap: round; stroke-dasharray: 2.4 1.9; animation: relayDash 1.3s linear infinite; }
-    @keyframes relayDash { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -8.6; } }
+    .relay-line { fill: none; stroke-width: 1.05; stroke-linecap: round; stroke-dasharray: 3 2.2; animation: relayDash 1.3s linear infinite; }
+    @keyframes relayDash { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -10.4; } }
+    .relay-halo { fill: none; stroke: rgba(255,255,255,0.8); stroke-width: 2.4; stroke-linecap: round; opacity: 0.55; }
     .relay-ring { fill: none; stroke-width: 0.55; transform-box: fill-box; transform-origin: center; animation: relayPulse 1.9s ease-out infinite; }
+    .relay-ring-static { fill: none; stroke-width: 0.45; opacity: 0.55; }
     @keyframes relayPulse { 0% { transform: scale(0.35); opacity: 0.9; } 70% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1.6); opacity: 0; } }
 
     /* ⚡ 최근 본부 활동 로그 */
@@ -1840,11 +1842,14 @@
         const cx = (x1 + x2) / 2 + (y2 - y1) * 0.16;
         const cy = (y1 + y2) / 2 - (x2 - x1) * 0.16;
         const d = `M ${x1.toFixed(2)} ${y1.toFixed(2)} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
-        parts.push(`<path class="relay-line" d="${d}" stroke="${to.color}" opacity="0.9"></path>`);
-        parts.push(`<circle r="1.05" fill="${from.color}"><animateMotion dur="2.6s" repeatCount="indefinite" path="${d}" /></circle>`);
+        parts.push(`<path class="relay-halo" d="${d}"></path>`);
+        parts.push(`<path class="relay-line" d="${d}" stroke="${to.color}" opacity="1"></path>`);
+        parts.push(`<circle r="1.15" fill="#ffffff" opacity="0.85"><animateMotion dur="2.6s" repeatCount="indefinite" path="${d}" /></circle>`);
+        parts.push(`<circle r="0.85" fill="${from.color}"><animateMotion dur="2.6s" repeatCount="indefinite" path="${d}" /></circle>`);
       });
       relayState.active.slice(0, 4).forEach((a) => {
         const [x, y] = pos(a);
+        parts.push(`<circle class="relay-ring-static" cx="${x}" cy="${y}" r="2.2" stroke="${a.color}"></circle>`);
         parts.push(`<circle class="relay-ring" cx="${x}" cy="${y}" r="2.8" stroke="${a.color}"></circle>`);
         parts.push(`<circle cx="${x}" cy="${y}" r="0.95" fill="${a.color}" opacity="0.95"></circle>`);
       });
