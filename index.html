@@ -186,7 +186,7 @@
       transition: left 1.8s ease-in-out, top 1.8s ease-in-out;
       -webkit-tap-highlight-color: transparent;
     }
-    .hotspot .bubble-tag { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 4px; }
+    .hotspot .bubble-tag { position: absolute; left: 50%; bottom: calc(100% + var(--tag-lift, 0px)); transform: translateX(-50%); margin-bottom: 4px; }
     .hotspot.edge-right .bubble-tag { left: auto; right: -10px; transform: none; }
     .hotspot.edge-left .bubble-tag { left: -10px; transform: none; }
     .bubble-tag {
@@ -961,7 +961,7 @@
   <script>
     const ASSISTANTS = [
       { id: "지니", name: "지니 (피클)", emoji: "🩷", color: "#df8d9b", x: 78.6, y: 43.6, mx: 32.9, my: 68.2, role: "지휘실 총괄", status: "지휘 중" },
-      { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 55.9, y: 53.2, mx: 27.8, my: 60.7, role: "팀장", status: "역할 배분 중" },
+      { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 55.9, y: 53.2, mx: 27.8, my: 60.7, role: "팀장", status: "역할 배분 중", tagLift: 30 },
       { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", x: 57.9, y: 29.4, mx: 54.6, my: 50.8, role: "일정·동선", status: "일정 확인 중" },
       { id: "부이", name: "부이", emoji: "💛", color: "#eab308", x: 34.9, y: 25.0, mx: 67.3, my: 60.7, role: "정보·후기", status: "소식 확인 중" },
       { id: "큐", name: "큐", emoji: "💚", color: "#34b87a", x: 88.0, y: 47.2, mx: 48.1, my: 42.8, role: "맛집·코스", status: "장소 탐색 중" },
@@ -1064,10 +1064,12 @@
         const px = officeTheme === "dot" ? a.x : a.mx;
         hs.style.left = px + "%";
         hs.style.top = (officeTheme === "dot" ? a.y : a.my) + "%";
+        hs.style.setProperty("--tag-lift", (a.tagLift || 0) + "px");
         hs.classList.toggle("edge-right", px > 80);
         hs.classList.toggle("edge-left", px < 20);
+        const shownStatus = a.status.length > 12 ? a.status.slice(0, 12) + "…" : a.status;
         hs.innerHTML = bubblesOn
-          ? `<div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.id} · ${a.status}</div>`
+          ? `<div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.id} · ${shownStatus}</div>`
           : "";
         hs.onclick = () => openCmdModal(a);
         hotspots.appendChild(hs);
@@ -1732,7 +1734,7 @@
     }
 
     function whoLabel(m) {
-      if (m.sender_type === "owner") return "👑 써니님";
+      if (m.sender_type === "owner") return "🩵 써니님";
       const a = ASSISTANTS.find((x) => (m.sender_name || "").includes(x.id));
       return a ? `${a.emoji} ${a.id}` : `🤖 ${m.sender_name || "비서"}`;
     }
