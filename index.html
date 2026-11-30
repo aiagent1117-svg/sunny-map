@@ -823,7 +823,7 @@
 
   <script>
     const ASSISTANTS = [
-      { id: "피클", name: "피클 (지니)", emoji: "🩷", color: "#df8d9b", x: 74, y: 45, mx: 34, my: 70, role: "지휘실 총괄", status: "지휘 중" },
+      { id: "지니", name: "지니 (피클)", emoji: "🩷", color: "#df8d9b", x: 74, y: 45, mx: 34, my: 70, role: "지휘실 총괄", status: "지휘 중" },
       { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 56, y: 56, mx: 28, my: 63, role: "팀장", status: "역할 배분 중" },
       { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", x: 57, y: 29, mx: 55, my: 51, role: "일정·동선", status: "일정 확인 중" },
       { id: "부이", name: "부이", emoji: "💛", color: "#eab308", x: 38, y: 23, mx: 67, my: 65, role: "정보·후기", status: "소식 확인 중" },
@@ -1082,7 +1082,7 @@
         const msgs = data.messages || [];
         // Star-Office-UI 스타일: 최근 대화 기준 비서 상태 자동 갱신
         ASSISTANTS.forEach((a) => {
-          const hit = [...msgs].reverse().find((m) => (m.sender_name || "").includes(a.id) || (a.id === "피클" && (m.sender_name || "").includes("지니")));
+          const hit = [...msgs].reverse().find((m) => (m.sender_name || "").includes(a.id));
           if (hit) {
             const snippet = (hit.content || "").replace(/\s+/g, " ").slice(0, 14);
             a.status = snippet ? `${snippet}…` : "대화 참여 중";
@@ -1235,21 +1235,19 @@
       if (!officeKey) return alert("먼저 💬 회의실 [🔑 키]에서 연결해 주세요.");
       const who = document.getElementById("blogAssistantSelect").value;
       const btn = document.getElementById("blogSendBtn");
-      btn.disabled = true;
-      btn.textContent = "전송 중...";
-      try {
-        await sendMessage(buildBlogPrompt(), {
-          image_data: blogImageData || undefined,
-          ask_gemini: who === "@전체" || who === "@제미나이"
-        });
-        setBlogImage(null);
-        document.querySelector('[data-tab="chat"]').click();
-      } catch (e) {
+      const payload = buildBlogPrompt();
+      const image = blogImageData || undefined;
+      const askGemini = who === "@전체" || who === "@제미나이";
+
+      // 긴 초안 답장을 기다리지 않고 바로 회의실로 넘어가요. 답장은 회의실에서 도착하는 대로 보입니다.
+      sendMessage(payload, { image_data: image, ask_gemini: askGemini }).catch((e) => {
         alert("초안 요청 전송 실패: " + e.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "📨 회의실에 초안 요청 보내기";
-      }
+      });
+      setBlogImage(null);
+      btn.textContent = "📨 보냈어요";
+      setTimeout(() => { btn.textContent = "📨 회의실에 초안 요청 보내기"; }, 1600);
+      document.querySelector('[data-tab="chat"]').click();
+      setTimeout(fetchMessages, 1200);
     }
 
     function escapeHtml(s) {
@@ -1275,9 +1273,10 @@
     document.getElementById("modalSend").onclick = async () => {
       const txt = document.getElementById("modalText").value.trim();
       if (!txt) return;
-      await sendMessage(txt);
+      sendMessage(txt).catch((err) => alert("전송 실패: " + err.message));
       document.getElementById("modalBackdrop").classList.remove("open");
       document.querySelector('[data-tab="chat"]').click();
+      setTimeout(fetchMessages, 1200);
     };
     // ⚙️ 보기 설정
     document.getElementById("viewToggleBtn").onclick = () => {
@@ -1455,17 +1454,13 @@
       const inp = document.getElementById("chatInput");
       const txt = inp.value.trim();
       if (!txt && !chatImageData) return;
-      const btn = e.target.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
-      try {
-        await sendMessage(txt || "📷 사진을 보냈어요", { image_data: chatImageData || undefined });
-        inp.value = "";
-        setChatImage(null);
-      } catch (err) {
+      // 답장(@제미나이)을 기다리지 않고 바로 보내고, 화면은 주기적으로 새로 고칩니다.
+      sendMessage(txt || "📷 사진을 보냈어요", { image_data: chatImageData || undefined }).catch((err) => {
         alert("전송 실패: " + err.message);
-      } finally {
-        if (btn) btn.disabled = false;
-      }
+      });
+      inp.value = "";
+      setChatImage(null);
+      setTimeout(fetchMessages, 1200);
     };
 
     const memoEl = document.getElementById("dailyMemoInput");
