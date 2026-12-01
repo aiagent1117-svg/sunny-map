@@ -1090,6 +1090,7 @@
     const MAX_CHAT_IMAGES = 10;
     let chatImages = [];
     let chatSending = false;
+    let blogSending = false;
     let blogImageData = null;
     let viewFont = localStorage.getItem("sunny_view_font") || "medium";
     let viewTheme = localStorage.getItem("sunny_view_theme") || "light";
@@ -1386,6 +1387,9 @@
     let chatLoaded = false;
     let chatLastId = 0;
     let renderedCount = 0;
+    // 조회 중복 방지: 폴링이 겹쳐 같은 새 글을 두 번 그리면 말풍선이 두 개씩 보입니다.
+    let chatFetching = false;
+    let chatFetchQueued = false;
 
     function chatApiBase() {
       return officeKey.startsWith("owner_")
@@ -1478,6 +1482,12 @@
         chatLoaded = false;
         return;
       }
+      // 겹쳐 부르면 같은 새 글을 두 번 붙여 말풍선이 두 개씩 보일 수 있어, 조회는 한 번에 하나만 돌립니다.
+      if (chatFetching) {
+        chatFetchQueued = chatFetchQueued || Boolean(opts.full || opts.force);
+        return true;
+      }
+      chatFetching = true;
       try {
         // 첫 진입·새로고침: 최신 50개만 한 번에 받아요
         if (!chatLoaded || opts.full) {
@@ -1534,6 +1544,12 @@
           renderedSignature = "";
         }
         return false;
+      } finally {
+        chatFetching = false;
+        if (chatFetchQueued) {
+          chatFetchQueued = false;
+          fetchMessages({});
+        }
       }
     }
 
@@ -1670,6 +1686,10 @@
     function appendChatMessages(newMsgs, opts = {}) {
       const box = document.getElementById("chatMessages");
       if (!box || !newMsgs.length) return;
+      // 이미 화면에 있는 글은 다시 붙이지 않습니다(중복 전송·중복 조회 모두 막는 안전장치).
+      const shown = new Set(Array.from(box.querySelectorAll(".msg-row")).map((n) => n.dataset.msgId));
+      newMsgs = newMsgs.filter((m) => !shown.has(String(m.id)));
+      if (!newMsgs.length) return;
       const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < BOTTOM_GAP;
       const hiddenNow = !box.clientHeight;
       const prevTop = box.scrollTop;
@@ -1826,16 +1846,24 @@
       const topic = document.getElementById("blogTopicInput").value.trim();
       if (!topic && !blogImageData) return alert("주제를 적어 주세요. (사진만으로도 요청할 수 있어요)");
       if (!officeKey) return alert("먼저 💬 회의실 [🔑 키]에서 연결해 주세요.");
+      if (blogSending) return;
+      blogSending = true;
       const who = document.getElementById("blogAssistantSelect").value;
       const btn = document.getElementById("blogSendBtn");
+      btn.disabled = true;
       const payload = buildBlogPrompt();
       const image = blogImageData || undefined;
       const askGemini = who === "@전체" || who === "@제미나이";
 
       // 긴 초안 답장을 기다리지 않고 바로 회의실로 넘어가요. 답장은 회의실에서 도착하는 대로 보입니다.
-      sendMessage(payload, { image_data: image, ask_gemini: askGemini }).catch((e) => {
-        alert("초안 요청 전송 실패: " + e.message);
-      });
+      sendMessage(payload, { image_data: image, ask_gemini: askGemini })
+        .catch((e) => {
+          alert("초안 요청 전송 실패: " + e.message);
+        })
+        .finally(() => {
+          blogSending = false;
+          btn.disabled = false;
+        });
       setBlogImage(null);
       btn.textContent = "📨 보냈어요";
       setTimeout(() => { btn.textContent = "📨 회의실에 초안 요청 보내기"; }, 1600);
@@ -2451,12 +2479,22 @@
     });
     document.getElementById("modalClose").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
     document.getElementById("modalSend").onclick = async () => {
+      if (chatSending) return;
       const txt = document.getElementById("modalText").value.trim();
       if (!txt) return;
-      sendMessage(txt).catch((err) => alert("전송 실패: " + err.message));
-      document.getElementById("modalBackdrop").classList.remove("open");
-      document.querySelector('[data-tab="chat"]').click();
-      setTimeout(fetchMessages, 1200);
+      const btn = document.getElementById("modalSend");
+      chatSending = true;
+      btn.disabled = true;
+      try {
+        await sendMessage(txt);
+        document.getElementById("modalBackdrop").classList.remove("open");
+        document.querySelector('[data-tab="chat"]').click();
+      } catch (err) {
+        alert("전송 실패: " + err.message);
+      } finally {
+        chatSending = false;
+        btn.disabled = false;
+      }
     };
     // ⚙️ 보기 설정
     document.getElementById("viewToggleBtn").onclick = () => {
@@ -2679,8 +2717,7 @@
       if (document.getElementById("panel-chat").classList.contains("active") && officeKey) {
         fetchMessages();
       }
-    }, 6000);
-    setInterval(() => {
+    }, 6000);    setInterval(() => {
       if (document.getElementById("panel-map").classList.contains("active") && officeKey) {
         loadMapActivity();
       }
@@ -2768,16 +2805,28 @@
       const txt = memoEl.value.trim();
       if (!txt) return alert("먼저 메모를 입력해 주세요.");
       if (!officeKey) return alert("회의실 [🔑 키]에서 연결을 먼저 해 주세요.");
+      if (chatSending) return;
+      const btn = document.getElementById("shareMemoBtn");
+      chatSending = true;
+      btn.disabled = true;
+      const label = btn.textContent;
+      btn.textContent = "공유 중…";
       const endpoint = officeKey.startsWith("owner_") ? "/api/owner/messages" : "/api/messages";
       const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + officeKey };
       if (officeKey.startsWith("owner_")) headers["X-Room-Id"] = officeRoomId;
-      const res = await fetch(OFFICE_API + endpoint, { method: "POST", headers, body: JSON.stringify({ text: "📝 [오늘의 본부 메모]\n" + txt }) });
-      if (res.ok) {
-        memoHint.textContent = "✅ 회의실에 공유되었어요!";
-        fetchMessages({ force: true, forceBottom: true });
-        loadMapActivity();
-      } else {
-        alert("공유 실패");
+      try {
+        const res = await fetch(OFFICE_API + endpoint, { method: "POST", headers, body: JSON.stringify({ text: "📝 [오늘의 본부 메모]\n" + txt }) });
+        if (res.ok) {
+          memoHint.textContent = "✅ 회의실에 공유되었어요!";
+          await fetchMessages({ force: true, forceBottom: true });
+          loadMapActivity();
+        } else {
+          alert("공유 실패");
+        }
+      } finally {
+        chatSending = false;
+        btn.disabled = false;
+        btn.textContent = label || "회의실 공유";
       }
     };
 
