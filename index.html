@@ -92,7 +92,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 6px;
       background: var(--card);
       border: 1px solid var(--border);
@@ -499,7 +499,7 @@
       border-top: 1px solid var(--border);
       padding: 8px 10px 10px;
     }
-    .chat-form { display: flex; gap: 8px; margin-top: 6px; }
+    .chat-form { display: flex; gap: 8px; margin-top: 6px; align-items: flex-end; }
     .chat-form input, .key-row input {
       flex: 1;
       border: 1px solid var(--border);
@@ -509,6 +509,25 @@
       font-family: inherit;
       background: #f8fafc;
     }
+    /* 엔터는 줄바꿈, 전송 버튼을 눌러야만 보내지도록 textarea로 입력받아요 */
+    .chat-form textarea {
+      flex: 1;
+      min-height: 40px;
+      max-height: 124px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      line-height: 1.45;
+      background: #f8fafc;
+      color: var(--text);
+      resize: none;
+      overflow-y: auto;
+    }
+    .chat-form textarea:focus { outline: 2px solid #f6d9df; outline-offset: 1px; }
+    .send-hint { font-size: 10.5px; color: var(--muted); text-align: right; margin: 5px 3px 0; }
+    .send-hint b { color: var(--pink-dark); }
     .key-drawer {
       display: none;
       padding: 10px 12px;
@@ -673,6 +692,50 @@
     .toast.warn { background: rgba(150, 40, 30, 0.95); }
 
     /* 🌙 다크모드 */
+    /* ✈️ 다가오는 일정 */
+    .schedule-body { display: flex; flex-direction: column; }
+    .sched-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 26px 8px; line-height: 1.75; }
+    .sched-hero { position: relative; background: linear-gradient(135deg, #fffdf9 0%, #eef6ff 100%); border: 1px solid var(--border); border-radius: 20px; padding: 15px 16px; }
+    .sched-hero h2 { margin: 0 0 3px; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+    .sched-dates { font-size: 13.5px; font-weight: 800; color: #2f6fad; }
+    .sched-sub { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+    .sched-dday { position: absolute; top: 14px; right: 14px; background: var(--pink); color: #fff; border-radius: 12px; padding: 5px 10px; font-size: 12px; font-weight: 800; }
+    .sched-section { display: flex; align-items: baseline; gap: 8px; margin: 20px 0 8px; }
+    .sched-section h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
+    .sched-count { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+    .decision-card { background: var(--card-soft); border: 1px solid var(--border); border-radius: 16px; padding: 12px 13px 13px; margin-bottom: 9px; }
+    .decision-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .decision-title { font-size: 14.5px; font-weight: 800; line-height: 1.35; }
+    .sched-badge { white-space: nowrap; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 4px 9px; border: 1px solid transparent; }
+    .sched-badge.pending { background: var(--amber-bg); color: var(--amber); border-color: #f6dfb8; }
+    .sched-badge.confirmed { background: #eef6ff; color: #2f6fad; border-color: #d5e7fb; }
+    .sched-badge.booked { background: var(--green-bg); color: var(--green); border-color: #c6ecd8; }
+    .decision-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 7px; font-size: 11.5px; color: var(--muted); }
+    .decision-memo { margin-top: 8px; font-size: 12.5px; color: var(--text); background: #fff; border: 1px dashed var(--border); border-radius: 12px; padding: 8px 10px; white-space: pre-wrap; }
+    .decision-options { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .decision-options span { font-size: 11.5px; color: #4b5563; background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; }
+    .decision-edit { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .sched-status-btn { border: 1px solid var(--border); background: #fff; color: var(--muted); border-radius: 999px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; font-family: inherit; cursor: pointer; }
+    .sched-status-btn.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .sched-status-btn:disabled { opacity: 0.6; }
+    .sched-memo-input { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; font-size: 12.5px; font-family: inherit; background: #fff; color: var(--text); resize: vertical; margin-top: 4px; }
+    .sched-save-btn { padding: 5px 11px; font-size: 11.5px; }
+    .topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 8px; }
+    .topic-card { background: var(--card-soft); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; content-visibility: auto; contain-intrinsic-size: auto 120px; }
+    .topic-name { font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
+    .topic-card ul { margin: 0; padding-left: 15px; }
+    .topic-card li { font-size: 12px; color: var(--muted); line-height: 1.55; }
+    .sday { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 10px; background: #fff; content-visibility: auto; contain-intrinsic-size: auto 260px; }
+    .sday-head { background: #f6f2ec; padding: 8px 13px; font-size: 13px; font-weight: 800; }
+    .sched-item { display: flex; gap: 10px; padding: 9px 13px; border-top: 1px solid var(--border); align-items: flex-start; }
+    .sched-time { flex: 0 0 42px; font-size: 12px; font-weight: 800; color: #2f6fad; font-variant-numeric: tabular-nums; }
+    .sched-item-body { flex: 1; min-width: 0; }
+    .sched-item-title { font-size: 13px; font-weight: 700; }
+    .sched-item-note { font-size: 11.8px; color: var(--muted); margin-top: 2px; }
+    .sched-item-cat { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+    .sched-notes { margin: 0; padding-left: 18px; }
+    .sched-notes li { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+
     body.dark {
       --bg: #14120f;
       --card: #1e1b17;
@@ -703,7 +766,11 @@
     body.dark .msg-row.mine .msg-bubble { background: #7d6a33; color: #fff9e9; }
     body.dark .msg-id { color: #8d8d8d; }
     body.dark .chat-bottom { background: #1b1815; }
-    body.dark .chat-form input, body.dark .key-row input { background: #14120f; color: var(--text); }
+    body.dark .chat-form input, body.dark .chat-form textarea, body.dark .key-row input { background: #14120f; color: var(--text); }
+    body.dark .sched-hero { background: linear-gradient(135deg, #221e1a 0%, #1b2b3c 100%); }
+    body.dark .decision-card, body.dark .topic-card { background: var(--card-soft); }
+    body.dark .decision-memo, body.dark .decision-options span, body.dark .sched-status-btn, body.dark .sched-memo-input, body.dark .sday { background: #1b1815; color: var(--text); }
+    body.dark .sday-head { background: #2a2418; }
     body.dark .attach-btn { background: #262220; color: var(--text); }
     body.dark .msg-img { background: #333; }
     body.dark .key-drawer { background: #2a2418; }
@@ -753,6 +820,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="map">🗺️ 맵</button>
       <button class="tab-btn" data-tab="chat">💬 회의실</button>
+      <button class="tab-btn" data-tab="schedule">✈️ 일정</button>
       <button class="tab-btn" data-tab="blog">✍️ 블로그</button>
     </div>
 
@@ -811,7 +879,7 @@
           </div>
           <button class="btn" id="shareMemoBtn" style="padding:6px 11px;font-size:12px;white-space:nowrap;">회의실 공유</button>
         </div>
-        <textarea id="dailyMemoInput" placeholder="예: 내일 기장 아난티 출발 전 대방어 시세 확인, 오사카 1일차 저녁 식당 고르기" style="width:100%;min-height:76px;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-family:inherit;font-size:13.5px;background:var(--card-soft);resize:vertical;"></textarea>
+        <textarea id="dailyMemoInput" placeholder="예: 여행 1일차 저녁 식당 고르기" style="width:100%;min-height:76px;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-family:inherit;font-size:13.5px;background:var(--card-soft);resize:vertical;"></textarea>
         <div id="memoSavedHint" style="font-size:11.5px;color:var(--green);margin-top:4px;min-height:16px;"></div>
       </section>
     </div>
@@ -934,11 +1002,26 @@
           <div class="attach-strip" id="chatAttachPreview" aria-live="polite"></div>
           <form class="chat-form" id="chatForm">
             <button type="button" class="attach-btn" id="chatAttachBtn" title="사진 첨부 (여러 장 선택 가능)">📷</button>
-            <input type="text" id="chatInput" placeholder="메시지 입력... (@지니, @전체)" />
+            <textarea id="chatInput" rows="1" placeholder="메시지 입력... (@지니, @전체) · Enter는 줄바꿈"></textarea>
             <button type="submit" class="btn primary">전송</button>
           </form>
+          <div class="send-hint">Enter는 줄바꿈 · 오른쪽 <b>전송</b> 버튼을 눌러야 올라가요</div>
         </div>
       </div>
+    </div>
+
+    <!-- 4. ✈️ 다가오는 일정 -->
+    <div class="panel" id="panel-schedule">
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">
+          <div style="min-width:0;">
+            <h2 style="margin:0 0 2px;font-size:18px;font-weight:800;">✈️ 다가오는 일정</h2>
+            <p style="margin:0;font-size:12.5px;color:var(--muted);">결정할 것과 날짜별 동선을 한눈에. 일정은 인증된 서버에만 보관돼요.</p>
+          </div>
+          <button class="btn" id="scheduleRefreshBtn" style="padding:6px 11px;font-size:12px;white-space:nowrap;">🔄</button>
+        </div>
+        <div id="scheduleBody" class="schedule-body"><div class="sched-empty">불러오는 중…</div></div>
+      </section>
     </div>
   </div>
 
@@ -1259,11 +1342,13 @@
     async function loadBubbleImages() {
       const nodes = Array.from(document.querySelectorAll("img[data-img-id]"));
       for (const el of nodes) {
+        if (el.dataset.loaded === "1") continue;
         const id = Number(el.dataset.imgId);
         const cached = imageCache.get(id);
         if (cached) {
           el.src = cached;
           el.style.display = "block";
+          el.dataset.loaded = "1";
           const loading = el.parentElement && el.parentElement.querySelector(".msg-img-loading");
           if (loading) loading.remove();
           continue;
@@ -1274,6 +1359,7 @@
             imageCache.set(id, src);
             el.src = src;
             el.style.display = "block";
+            el.dataset.loaded = "1";
             const loading = el.parentElement && el.parentElement.querySelector(".msg-img-loading");
             if (loading) loading.remove();
           } else {
@@ -1294,27 +1380,72 @@
       document.getElementById("modalBackdrop").classList.add("open");
     }
 
-    async function fetchRecentMessages(limit) {
-      if (!officeKey) return [];
-      const isOwner = officeKey.startsWith("owner_");
-      const base = isOwner
+    // ───── 회의실 불러오기: 첫 화면은 최신 50개만, 이후에는 마지막 id 이후 새 글만 ─────
+    const CHAT_RENDER_LIMIT = 50;
+    let chatLoaded = false;
+    let chatLastId = 0;
+    let renderedCount = 0;
+
+    function chatApiBase() {
+      return officeKey.startsWith("owner_")
         ? `${OFFICE_API}/api/owner/messages`
         : `${OFFICE_API}/api/messages`;
-      const headers = { "Authorization": "Bearer " + officeKey };
-      if (isOwner) headers["X-Room-Id"] = officeRoomId;
+    }
 
-      let since = 0;
+    function chatHeaders() {
+      const headers = { "Authorization": "Bearer " + officeKey };
+      if (officeKey.startsWith("owner_")) headers["X-Room-Id"] = officeRoomId;
+      return headers;
+    }
+
+    // 최신 N개만 한 번에 (200개짜리 방 전체를 매번 다시 받지 않아요)
+    async function fetchRecentMessages(limit) {
+      if (!officeKey) return [];
+      const n = Math.min(100, Math.max(1, Number(limit) || 12));
+      const res = await fetch(`${chatApiBase()}?tail=${n}`, { headers: chatHeaders() });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      return data.messages || [];
+    }
+
+    // 마지막으로 본 id 이후의 새 글만 증분 조회
+    async function fetchMessagesSince(since) {
+      let cursor = Math.max(0, Number(since) || 0);
       let all = [];
-      for (let page = 0; page < 15; page++) {
-        const res = await fetch(`${base}?since=${since}&limit=100`, { headers });
+      for (let page = 0; page < 10; page++) {
+        const res = await fetch(`${chatApiBase()}?since=${cursor}&limit=100`, { headers: chatHeaders() });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         const chunk = data.messages || [];
         all = all.concat(chunk);
-        if (!data.has_more || !data.next_since || data.next_since <= since) break;
-        since = data.next_since;
+        if (!data.has_more || !data.next_since || Number(data.next_since) <= cursor) break;
+        cursor = Number(data.next_since);
       }
-      return limit && all.length > limit ? all.slice(-limit) : all;
+      return all;
+    }
+
+    function mergeChatList(list, fresh, cap) {
+      const byId = new Map();
+      [...list, ...fresh].forEach((m) => {
+        if (m && m.id !== undefined) byId.set(String(m.id), m);
+      });
+      const merged = Array.from(byId.values()).sort((a, b) => Number(a.id) - Number(b.id));
+      return merged.slice(-(cap || CHAT_RENDER_LIMIT));
+    }
+
+    function resetChatState() {
+      chatLoaded = false;
+      chatLastId = 0;
+      renderedSignature = "";
+      renderedMaxId = 0;
+      renderedCount = 0;
+      lastChatList = [];
+      pendingNewCount = 0;
+      const box = document.getElementById("chatMessages");
+      if (box) {
+        box.innerHTML = "";
+        box.dataset.loaded = "";
+      }
     }
 
     function updateAssistantStatuses(msgs) {
@@ -1343,24 +1474,58 @@
       const box = document.getElementById("chatMessages");
       if (!officeKey) {
         box.innerHTML = '<div style="color:var(--muted);font-size:13px;">아래에 방 ID와 키를 입력하거나 연결 링크로 열면 대화가 표시됩니다.</div>';
+        chatLoaded = false;
         return;
       }
       try {
-        const msgs = await fetchRecentMessages(50);
-        lastChatList = msgs;
-        // Star-Office-UI 스타일: 최근 대화 기준 비서 상태 자동 갱신
-        const statusChanged = updateAssistantStatuses(msgs);
+        // 첫 진입·새로고침: 최신 50개만 한 번에 받아요
+        if (!chatLoaded || opts.full) {
+          const msgs = await fetchRecentMessages(CHAT_RENDER_LIMIT);
+          // Star-Office-UI 스타일: 최근 대화 기준 비서 상태 자동 갱신
+          const statusChanged = updateAssistantStatuses(msgs);
+          if (statusChanged) renderHotspots();
+
+          chatLastId = msgs.length ? Number(msgs[msgs.length - 1].id) : 0;
+          lastChatList = msgs;
+          chatLoaded = true;
+
+          const sig = chatSignature(msgs);
+          // 새 글이나 검색·고정 상태 변화가 없으면 DOM을 다시 그리지 않아요 (읽던 위치 유지)
+          if (sig === renderedSignature && box.dataset.loaded === "1" && !opts.force) return true;
+
+          renderChatMessages(msgs, { forceBottom: opts.forceBottom });
+          renderedSignature = sig;
+          renderedMaxId = chatLastId;
+          return true;
+        }
+
+        // 이후: 마지막 id 이후 새 글만 받아서 붙입니다 (전체 재조회 없음)
+        const fresh = await fetchMessagesSince(chatLastId);
+        if (!fresh.length) return true;
+
+        const prevSignature = chatSignature(lastChatList);
+        const prevCount = lastChatList.length;
+        chatLastId = Math.max(chatLastId, Number(fresh[fresh.length - 1].id));
+        lastChatList = mergeChatList(lastChatList, fresh, CHAT_RENDER_LIMIT);
+
+        const statusChanged = updateAssistantStatuses(fresh);
         if (statusChanged) renderHotspots();
 
-        const sig = chatSignature(msgs);
-        // 새 글이나 검색·고정 상태 변화가 없으면 DOM을 다시 그리지 않아요 (읽던 위치 유지)
-        if (sig === renderedSignature && box.dataset.loaded === "1" && !opts.force) return true;
+        // 검색·고정 필터가 없고 화면이 직전 목록과 같으면 새 말풍선만 덧붙입니다
+        const canAppend =
+          !chatSearch &&
+          !pinnedOnly &&
+          box.dataset.loaded === "1" &&
+          prevSignature === renderedSignature &&
+          renderedCount === prevCount;
 
-        const maxId = msgs.length ? Number(msgs[msgs.length - 1].id) : 0;
-        const newCount = renderedMaxId ? msgs.filter((m) => Number(m.id) > renderedMaxId).length : 0;
-        renderChatMessages(msgs, { newCount, forceBottom: opts.forceBottom });
-        renderedSignature = sig;
-        renderedMaxId = maxId;
+        if (canAppend) {
+          appendChatMessages(fresh, { newCount: fresh.length });
+        } else {
+          renderChatMessages(lastChatList, { newCount: fresh.length, forceBottom: opts.forceBottom });
+        }
+        renderedSignature = chatSignature(lastChatList);
+        renderedMaxId = chatLastId;
         return true;
       } catch (e) {
         if (box.dataset.loaded !== "1") {
@@ -1413,10 +1578,53 @@
       btn.classList.add("show");
     }
 
+    // 말풍선 하나의 HTML (전체 그리기·새 글 덧붙이기에서 같이 써요)
+    function msgRowHtml(m) {
+      const mine = m.sender_type === "owner";
+      const hasImg = Number(m.has_image) === 1 || Boolean(m.image_data);
+      const inlineSrc = m.image_data || "";
+      const isPinned = pinnedIds.has(String(m.id));
+      let bubble;
+      if (hasImg) {
+        const caption = m.content && m.content !== "📷 사진을 보냈어요"
+          ? `<div class="msg-img-caption">${highlightKeyword(escapeHtml(m.content), chatSearch)}</div>`
+          : "";
+        const imgTag = inlineSrc
+          ? `<img class="msg-img" src="${inlineSrc}" alt="첨부 사진" />`
+          : `<div class="msg-img-loading">📷 사진 불러오는 중…</div><img class="msg-img" data-img-id="${m.id}" alt="첨부 사진" style="display:none;" />`;
+        bubble = `${caption}<div class="msg-img-wrap">${imgTag}</div>`;
+      } else {
+        bubble = highlightKeyword(escapeHtml(m.content || ""), chatSearch);
+      }
+      return `
+          <div class="msg-row ${mine ? "mine" : "other"}" data-msg-id="${m.id}">
+            ${mine ? "" : `<div class="msg-sender">${escapeHtml(m.sender_name || "")}</div>`}
+            <div class="msg-bubble${hasImg ? " has-img" : ""}">${bubble}</div>
+            <div class="msg-actions">
+              <button type="button" class="act-btn" data-act="copy" data-id="${m.id}" title="원문 그대로 복사">📋 복사</button>
+              <button type="button" class="act-btn naver" data-act="naver" data-id="${m.id}" title="네이버 블로그 서식으로 복사">🟢 블로그복사</button>
+              <button type="button" class="act-btn${isPinned ? " on" : ""}" data-act="pin" data-id="${m.id}" aria-pressed="${isPinned ? "true" : "false"}" title="${isPinned ? "고정 해제" : "말풍선 고정"}">📌 고정</button>
+            </div>
+            <div class="msg-id">#${m.id}${isPinned ? " · 📌" : ""}</div>
+          </div>
+        `;
+    }
+
+    function chatEmptyHtml() {
+      const emptyMsg = pinnedOnly && chatSearch
+        ? "📌 고정한 말풍선 중 검색어에 맞는 게 없어요."
+        : pinnedOnly
+          ? "📌 고정한 말풍선이 없어요. 말풍선의 📌 고정을 눌러 모아 보세요."
+          : chatSearch
+            ? "🔍 검색어에 맞는 말풍선이 없어요."
+            : "아직 대화가 없어요.";
+      return `<div class="chat-empty" style="color:#475569;font-size:13px;text-align:center;margin-top:20px;">${emptyMsg}</div>`;
+    }
+
     // 말풍선 목록 그리기 — 읽던 위치를 지키고, 맨 아래에 있을 때만 따라 내려가요.
     function renderChatMessages(msgs, opts = {}) {
       const box = document.getElementById("chatMessages");
-      const list = (msgs || []).slice(-50);
+      const list = (msgs || []).slice(-CHAT_RENDER_LIMIT);
       list.forEach((m) => msgStore.set(String(m.id), m));
       if (msgStore.size > 240) {
         Array.from(msgStore.keys()).slice(0, msgStore.size - 240).forEach((k) => msgStore.delete(k));
@@ -1436,45 +1644,8 @@
       const prevTop = box.scrollTop;
       const hiddenNow = !box.clientHeight;
 
-      box.innerHTML = filtered.map((m) => {
-        const mine = m.sender_type === "owner";
-        const hasImg = Number(m.has_image) === 1 || Boolean(m.image_data);
-        const inlineSrc = m.image_data || "";
-        const isPinned = pinnedIds.has(String(m.id));
-        let bubble;
-        if (hasImg) {
-          const caption = m.content && m.content !== "📷 사진을 보냈어요"
-            ? `<div class="msg-img-caption">${highlightKeyword(escapeHtml(m.content), chatSearch)}</div>`
-            : "";
-          const imgTag = inlineSrc
-            ? `<img class="msg-img" src="${inlineSrc}" alt="첨부 사진" />`
-            : `<div class="msg-img-loading">📷 사진 불러오는 중…</div><img class="msg-img" data-img-id="${m.id}" alt="첨부 사진" style="display:none;" />`;
-          bubble = `${caption}<div class="msg-img-wrap">${imgTag}</div>`;
-        } else {
-          bubble = highlightKeyword(escapeHtml(m.content || ""), chatSearch);
-        }
-        return `
-          <div class="msg-row ${mine ? "mine" : "other"}" data-msg-id="${m.id}">
-            ${mine ? "" : `<div class="msg-sender">${escapeHtml(m.sender_name || "")}</div>`}
-            <div class="msg-bubble${hasImg ? " has-img" : ""}">${bubble}</div>
-            <div class="msg-actions">
-              <button type="button" class="act-btn" data-act="copy" data-id="${m.id}" title="원문 그대로 복사">📋 복사</button>
-              <button type="button" class="act-btn naver" data-act="naver" data-id="${m.id}" title="네이버 블로그 서식으로 복사">🟢 블로그복사</button>
-              <button type="button" class="act-btn${isPinned ? " on" : ""}" data-act="pin" data-id="${m.id}" aria-pressed="${isPinned ? "true" : "false"}" title="${isPinned ? "고정 해제" : "말풍선 고정"}">📌 고정</button>
-            </div>
-            <div class="msg-id">#${m.id}${isPinned ? " · 📌" : ""}</div>
-          </div>
-        `;
-      }).join("") || (() => {
-        const emptyMsg = pinnedOnly && chatSearch
-          ? "📌 고정한 말풍선 중 검색어에 맞는 게 없어요."
-          : pinnedOnly
-            ? "📌 고정한 말풍선이 없어요. 말풍선의 📌 고정을 눌러 모아 보세요."
-            : chatSearch
-              ? "🔍 검색어에 맞는 말풍선이 없어요."
-              : "아직 대화가 없어요.";
-        return `<div style="color:#475569;font-size:13px;text-align:center;margin-top:20px;">${emptyMsg}</div>`;
-      })();
+      box.innerHTML = filtered.map(msgRowHtml).join("") || chatEmptyHtml();
+      renderedCount = filtered.length;
 
       box.dataset.loaded = "1";
       updatePinCount();
@@ -1492,6 +1663,46 @@
         if (opts.newCount) showNewMsgBtn(opts.newCount);
       }
       loadBubbleImages();
+    }
+
+    // 새 글만 말풍선으로 덧붙이기 (전체 다시 그리지 않음) — 읽던 위치는 그대로 유지
+    function appendChatMessages(newMsgs, opts = {}) {
+      const box = document.getElementById("chatMessages");
+      if (!box || !newMsgs.length) return;
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < BOTTOM_GAP;
+      const hiddenNow = !box.clientHeight;
+      const prevTop = box.scrollTop;
+
+      newMsgs.forEach((m) => msgStore.set(String(m.id), m));
+      const placeholder = box.querySelector(".chat-empty");
+      if (placeholder) placeholder.remove();
+
+      // 오래된 말풍선부터 덜어내 최대 개수를 지켜요 (보던 위치는 높이만큼 보정)
+      const rows = box.querySelectorAll(".msg-row");
+      const overflow = Math.max(0, rows.length + newMsgs.length - CHAT_RENDER_LIMIT);
+      let removedHeight = 0;
+      if (overflow && rows.length) {
+        const kids = Array.from(rows).slice(0, overflow);
+        const first = kids[0];
+        const last = kids[kids.length - 1];
+        removedHeight = Math.max(0, last.offsetTop + last.offsetHeight - first.offsetTop + 10);
+        kids.forEach((n) => n.remove());
+      }
+
+      box.insertAdjacentHTML("beforeend", newMsgs.map(msgRowHtml).join(""));
+      box.dataset.loaded = "1";
+      renderedCount = box.querySelectorAll(".msg-row").length;
+      updatePinCount();
+      loadBubbleImages();
+
+      if (atBottom) {
+        box.scrollTop = box.scrollHeight;
+        hideNewMsgBtn();
+        if (hiddenNow) chatJumpToBottom = true;
+      } else {
+        box.scrollTop = Math.max(0, prevTop - removedHeight);
+        if (opts.newCount) showNewMsgBtn(opts.newCount);
+      }
     }
 
     // 필터·고정 변경처럼 네트워크 없이 다시 그릴 때
@@ -1519,7 +1730,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "전송 실패");
-      if (!opts.skipRefresh) await fetchMessages({ force: true, forceBottom: true });
+      if (!opts.skipRefresh) await fetchMessages({ forceBottom: true });
       return data;
     }
 
@@ -1954,6 +2165,266 @@
       }
     }
 
+    // ───────── ✈️ 다가오는 일정 (인증된 서버에서만 가져옵니다) ─────────
+    // 개인 일정은 공개 페이지에 저장하지 않습니다. 방 주인 키로 인증된 서버(D1)에만 보관됩니다.
+    let scheduleDoc = null;
+    let scheduleCanEdit = false;
+    let scheduleLoading = false;
+
+    const DECISION_BADGES = {
+      "결정대기": { cls: "pending", label: "⏳ 결정대기" },
+      "자리확인됨": { cls: "confirmed", label: "✅ 자리확인됨" },
+      "예약완료": { cls: "booked", label: "🎫 예약완료" }
+    };
+
+    function scheduleIsOwner() {
+      return officeKey.startsWith("owner_");
+    }
+
+    function ddayLabel(isoDate) {
+      if (!isoDate) return "";
+      const start = new Date(isoDate + "T00:00:00+09:00");
+      if (isNaN(start.getTime())) return "";
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diff = Math.round((start.getTime() - today.getTime()) / 86400000);
+      if (diff === 0) return "D-DAY";
+      return diff > 0 ? `D-${diff}` : `D+${-diff}`;
+    }
+
+    async function fetchScheduleDoc() {
+      const isOwner = scheduleIsOwner();
+      const url = isOwner ? `${OFFICE_API}/api/owner/schedule` : `${OFFICE_API}/api/schedule`;
+      const headers = { "Authorization": "Bearer " + officeKey };
+      if (isOwner) headers["X-Room-Id"] = officeRoomId;
+      const res = await fetch(url, { headers, cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+      scheduleCanEdit = Boolean(data.can_edit);
+      return data.schedule || null;
+    }
+
+    async function loadSchedule(opts = {}) {
+      const box = document.getElementById("scheduleBody");
+      if (!box || scheduleLoading) return;
+      if (!officeKey) {
+        scheduleDoc = null;
+        box.innerHTML =
+          '<div class="sched-empty">🔑 회의실 [키]에서 연결하면 써니님 일정이 보여요.<br>' +
+          "일정은 공개 페이지가 아니라 <b>인증된 서버</b>에만 저장돼요.</div>";
+        return;
+      }
+      if (!scheduleDoc || opts.force) box.innerHTML = '<div class="sched-empty">일정을 불러오는 중…</div>';
+      scheduleLoading = true;
+      try {
+        scheduleDoc = await fetchScheduleDoc();
+        renderSchedule();
+      } catch (e) {
+        box.innerHTML = `<div class="sched-empty">일정을 불러오지 못했어요 (${escapeHtml(e.message)})</div>`;
+      } finally {
+        scheduleLoading = false;
+      }
+    }
+
+    function decisionCardHtml(d) {
+      const badge = DECISION_BADGES[d.status] || { cls: "pending", label: d.status || "결정대기" };
+      const statuses = ["결정대기", "자리확인됨", "예약완료"];
+      const edit = scheduleCanEdit
+        ? `<div class="decision-edit">
+             ${statuses
+               .map(
+                 (st) =>
+                   `<button type="button" class="sched-status-btn${st === d.status ? " on" : ""}" data-status-id="${escapeHtml(
+                     d.id
+                   )}" data-status-value="${st}">${st}</button>`
+               )
+               .join("")}
+             <textarea class="sched-memo-input" data-memo-id="${escapeHtml(d.id)}" rows="2" placeholder="메모 수정">${escapeHtml(
+               d.memo || ""
+             )}</textarea>
+             <button type="button" class="btn sched-save-btn" data-save-id="${escapeHtml(d.id)}">메모 저장</button>
+           </div>`
+        : d.memo
+          ? `<div class="decision-memo">${escapeHtml(d.memo)}</div>`
+          : "";
+      return `<div class="decision-card" data-card="${escapeHtml(d.id)}">
+          <div class="decision-head">
+            <div class="decision-title">${escapeHtml(d.title || "")}</div>
+            <span class="sched-badge ${badge.cls}">${badge.label}</span>
+          </div>
+          <div class="decision-meta">
+            ${d.due ? `<span>⏰ ${escapeHtml(d.due)}까지</span>` : ""}
+            ${d.source ? `<span>🔎 ${escapeHtml(d.source)}</span>` : ""}
+          </div>
+          ${
+            (d.options || []).length
+              ? `<div class="decision-options">${d.options.map((o) => `<span>${escapeHtml(o)}</span>`).join("")}</div>`
+              : ""
+          }
+          ${edit}
+        </div>`;
+    }
+
+    function topicCardHtml(t) {
+      return `<div class="topic-card">
+          <div class="topic-name">${escapeHtml(t.emoji || "")} ${escapeHtml(t.name || "")}</div>
+          <ul>${(t.lines || []).map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
+        </div>`;
+    }
+
+    function scheduleDayHtml(d) {
+      const items = (d.items || [])
+        .map(
+          (it) => `<div class="sched-item">
+            <div class="sched-time">${escapeHtml(it.time || "·")}</div>
+            <div class="sched-item-body">
+              <div class="sched-item-title">${escapeHtml(it.title || "")}</div>
+              ${it.note ? `<div class="sched-item-note">${escapeHtml(it.note)}</div>` : ""}
+            </div>
+            ${it.cat ? `<div class="sched-item-cat">${escapeHtml(it.cat)}</div>` : ""}
+          </div>`
+        )
+        .join("");
+      return `<div class="sday">
+          <div class="sday-head">${escapeHtml(d.label || d.date || "")}</div>
+          ${items}
+        </div>`;
+    }
+
+    function renderSchedule() {
+      const box = document.getElementById("scheduleBody");
+      if (!box) return;
+      const s = scheduleDoc;
+      if (!s || (!(s.decisions || []).length && !(s.days || []).length)) {
+        box.innerHTML = scheduleCanEdit
+          ? '<div class="sched-empty">저장된 일정이 아직 없어요.</div>'
+          : '<div class="sched-empty">아직 등록된 일정이 없어요.</div>';
+        return;
+      }
+
+      const trip = s.trip || {};
+      const firstDay = (s.days || []).find((d) => d && d.date);
+      const dday = firstDay ? ddayLabel(firstDay.date) : "";
+      const decisions = s.decisions || [];
+      const remaining = decisions.filter((d) => d.status !== "예약완료").length;
+      const parts = [];
+
+      parts.push(`<div class="sched-hero">
+          ${dday ? `<span class="sched-dday">${escapeHtml(dday)}</span>` : ""}
+          <h2>${escapeHtml(trip.title || "다가오는 일정")}</h2>
+          <div class="sched-dates">${escapeHtml(trip.dates || "")}</div>
+          ${trip.summary ? `<div class="sched-sub">${escapeHtml(trip.summary)}</div>` : ""}
+          ${trip.weather ? `<div class="sched-sub">🌡 ${escapeHtml(trip.weather)}</div>` : ""}
+        </div>`);
+
+      if (decisions.length) {
+        parts.push(
+          `<div class="sched-section"><h3>🧭 결정 대기</h3><span class="sched-count">${decisions.length}개 중 ${remaining}개 남음</span></div>`
+        );
+        parts.push(decisions.map(decisionCardHtml).join(""));
+      }
+
+      const topics = s.topics || [];
+      if (topics.length) {
+        parts.push('<div class="sched-section"><h3>🧩 주제별 요약</h3></div>');
+        parts.push(`<div class="topic-grid">${topics.map(topicCardHtml).join("")}</div>`);
+      }
+
+      const days = s.days || [];
+      if (days.length) {
+        parts.push('<div class="sched-section"><h3>🗓 날짜별 일정표</h3></div>');
+        parts.push(days.map(scheduleDayHtml).join(""));
+      }
+
+      const notes = s.notes || [];
+      if (notes.length) {
+        parts.push('<div class="sched-section"><h3>📌 출발 전 확인</h3></div>');
+        parts.push(`<ul class="sched-notes">${notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>`);
+      }
+
+      box.innerHTML = parts.join("");
+      bindScheduleEditEvents();
+    }
+
+    function bindScheduleEditEvents() {
+      const box = document.getElementById("scheduleBody");
+      if (!box || !scheduleCanEdit) return;
+      box.querySelectorAll("[data-status-id]").forEach((btn) => {
+        btn.onclick = () => saveDecisionStatus(btn.dataset.statusId, btn.dataset.statusValue);
+      });
+      box.querySelectorAll("[data-save-id]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.saveId;
+          const ta = box.querySelector(`[data-memo-id="${id}"]`);
+          saveDecisionMemo(id, ta ? ta.value : "", btn);
+        };
+      });
+    }
+
+    async function patchDecision(id, payload) {
+      const res = await fetch(`${OFFICE_API}/api/owner/schedule/decisions/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + officeKey,
+          "X-Room-Id": officeRoomId
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+      return data;
+    }
+
+    async function saveDecisionStatus(id, status) {
+      if (!scheduleCanEdit || !officeKey || !id) return;
+      const card = document.querySelector(`.decision-card[data-card="${id}"]`);
+      const buttons = card ? Array.from(card.querySelectorAll("[data-status-value]")) : [];
+      buttons.forEach((b) => {
+        b.disabled = true;
+      });
+      try {
+        const data = await patchDecision(id, { status });
+        if (data.schedule) scheduleDoc = data.schedule;
+        renderSchedule();
+        showToast(`상태를 '${status}'로 저장했어요`);
+      } catch (e) {
+        buttons.forEach((b) => {
+          b.disabled = false;
+        });
+        showToast("저장하지 못했어요: " + e.message, "warn");
+      }
+    }
+
+    async function saveDecisionMemo(id, memo, btn) {
+      if (!scheduleCanEdit || !officeKey || !id) return;
+      const label = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "저장 중…";
+      }
+      try {
+        const data = await patchDecision(id, { memo });
+        if (data.schedule) scheduleDoc = data.schedule;
+        renderSchedule();
+        showToast("메모를 저장했어요");
+      } catch (e) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = label || "메모 저장";
+        }
+        showToast("저장하지 못했어요: " + e.message, "warn");
+      }
+    }
+
+    // ───────── 회의실 입력창: Enter는 줄바꿈, 전송 버튼으로만 발송 ─────────
+    function resizeChatInput() {
+      const el = document.getElementById("chatInput");
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 124) + "px";
+    }
+
     // Events
     document.querySelectorAll(".tab-btn").forEach((b) => {
       b.onclick = () => {
@@ -1966,8 +2437,10 @@
             chatJumpToBottom = false;
           }
           fetchMessages();
+          resizeChatInput();
         }
         if (b.dataset.tab === "map") loadMapActivity();
+        if (b.dataset.tab === "schedule") loadSchedule();
       };
     });
     document.getElementById("modalClose").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
@@ -2151,7 +2624,8 @@
     document.getElementById("toggleKeyDrawerBtn").onclick = () => {
       document.getElementById("keyDrawer").classList.toggle("open");
     };
-    document.getElementById("refreshChatBtn").onclick = () => fetchMessages({ force: true });
+    document.getElementById("refreshChatBtn").onclick = () => fetchMessages({ full: true, force: true });
+    document.getElementById("scheduleRefreshBtn").onclick = () => loadSchedule({ force: true });
     document.getElementById("activityRefreshBtn").onclick = () => loadMapActivity();
     document.getElementById("newMsgBtn").onclick = () => {
       const box = document.getElementById("chatMessages");
@@ -2212,12 +2686,15 @@
       localStorage.setItem("sunny_office_room_id", officeRoomId);
       localStorage.setItem("sunny_office_key", officeKey);
       updateConnectionUI();
+      resetChatState();
+      scheduleDoc = null;
       fb.style.color = "var(--muted)";
       fb.textContent = "연결 확인 중...";
       const ok = await fetchMessages();
       if (ok) {
         fb.style.color = "var(--green)";
         fb.textContent = officeKey.startsWith("owner_") ? "✅ 방 주인 모드로 연결되었어요!" : "✅ 단톡방에 연결되었어요!";
+        if (document.getElementById("panel-schedule").classList.contains("active")) loadSchedule({ force: true });
       } else {
         fb.style.color = "var(--red)";
         fb.textContent = "❌ 연결 실패 — 방 ID 또는 키를 다시 확인해 주세요.";
@@ -2255,8 +2732,9 @@
             sent += 1;
           }
         }
-        await fetchMessages({ force: true, forceBottom: true });
+        await fetchMessages({ full: true, forceBottom: true });
         inp.value = "";
+        resizeChatInput();
         clearChatImages();
       } catch (err) {
         // 마지막에 한 장씩 보냈으므로, 올라간 사진만 빼고 남은 사진은 다시 보낼 수 있게 둡니다.
@@ -2296,6 +2774,14 @@
         alert("공유 실패");
       }
     };
+
+    // 엔터는 줄바꿈만 — 입력칸은 내용만큼 자라고, 보내기는 전송 버튼으로만 해요
+    const chatInputEl = document.getElementById("chatInput");
+    if (chatInputEl) {
+      chatInputEl.addEventListener("input", resizeChatInput);
+      resizeChatInput();
+    }
+    window.addEventListener("resize", resizeChatInput);
 
     initRoomKey();
     applyView();
