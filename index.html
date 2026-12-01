@@ -792,6 +792,7 @@
 
     /* 좁은 휴대폰 화면에서도 회의실 상단바 한 줄 유지 */
     @media (max-width: 400px) {
+      .tab-btn { padding: 9px 4px; font-size: 12.5px; }
       .chat-topbar { padding: 9px 9px; gap: 4px; }
       .chat-actions { gap: 3px; }
       .chat-actions .btn { padding: 6px 7px !important; font-size: 11px !important; }
@@ -1674,6 +1675,11 @@
       const prevTop = box.scrollTop;
 
       newMsgs.forEach((m) => msgStore.set(String(m.id), m));
+      if (msgStore.size > 240) {
+        Array.from(msgStore.keys())
+          .slice(0, msgStore.size - 240)
+          .forEach((k) => msgStore.delete(k));
+      }
       const placeholder = box.querySelector(".chat-empty");
       if (placeholder) placeholder.remove();
 
