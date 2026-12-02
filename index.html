@@ -2207,6 +2207,7 @@
 
     const DECISION_BADGES = {
       "결정대기": { cls: "pending", label: "⏳ 결정대기" },
+      "확정": { cls: "confirmed", label: "✔️ 확정" },
       "자리확인됨": { cls: "confirmed", label: "✅ 자리확인됨" },
       "예약완료": { cls: "booked", label: "🎫 예약완료" }
     };
@@ -2262,7 +2263,7 @@
 
     function decisionCardHtml(d) {
       const badge = DECISION_BADGES[d.status] || { cls: "pending", label: d.status || "결정대기" };
-      const statuses = ["결정대기", "자리확인됨", "예약완료"];
+      const statuses = ["결정대기", "확정", "자리확인됨", "예약완료"];
       const edit = scheduleCanEdit
         ? `<div class="decision-edit">
              ${statuses
@@ -2340,7 +2341,7 @@
       const firstDay = (s.days || []).find((d) => d && d.date);
       const dday = firstDay ? ddayLabel(firstDay.date) : "";
       const decisions = s.decisions || [];
-      const remaining = decisions.filter((d) => d.status !== "예약완료").length;
+      const remaining = decisions.filter((d) => d.status === "결정대기").length;
       const parts = [];
 
       parts.push(`<div class="sched-hero">
@@ -2353,7 +2354,7 @@
 
       if (decisions.length) {
         parts.push(
-          `<div class="sched-section"><h3>🧭 결정 대기</h3><span class="sched-count">${decisions.length}개 중 ${remaining}개 남음</span></div>`
+          `<div class="sched-section"><h3>🧭 결정 사항</h3><span class="sched-count">${decisions.length}개 중 ${remaining}개 남음</span></div>`
         );
         parts.push(decisions.map(decisionCardHtml).join(""));
       }
