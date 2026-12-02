@@ -258,6 +258,24 @@
       cursor: pointer;
     }
     .chip.active { background: #fdf0f2; border-color: var(--pink); color: #8f3d4d; }
+    /* 지니 캐릭터 아바타 (핑크 단발) */
+    .avatar-img {
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 50% 28%;
+      background: #fdeef1;
+      border: 1.5px solid #fff;
+      box-shadow: 0 1px 3px rgba(43,36,29,0.18);
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .chip .avatar-img { width: 20px; height: 20px; }
+    .bubble-tag .avatar-img { width: 16px; height: 16px; }
+    .msg-sender .avatar-img { width: 18px; height: 18px; margin-right: 4px; vertical-align: -5px; }
+    .activity-who .avatar-img { width: 15px; height: 15px; margin-right: 4px; vertical-align: -3px; }
+    #modalTitle .avatar-img { width: 30px; height: 30px; margin-right: 7px; vertical-align: -8px; }
+    body.dark .avatar-img { border-color: #4a423a; background: #3a332c; }
 
     /* 보기 설정 (글자 크기 · 테마) */
     .view-panel {
@@ -1072,7 +1090,7 @@
 
   <script>
     const ASSISTANTS = [
-      { id: "지니", name: "지니 (피클)", emoji: "🩷", color: "#df8d9b", x: 78.6, y: 43.6, mx: 32.9, my: 68.2, role: "지휘실 총괄", status: "지휘 중" },
+      { id: "지니", name: "지니 (피클)", emoji: "🩷", avatar: "./genie-avatar.png?v=1", color: "#df8d9b", x: 78.6, y: 43.6, mx: 32.9, my: 68.2, role: "지휘실 총괄", status: "지휘 중" },
       { id: "제미나이", name: "제미나이", emoji: "👑", color: "#4d8ee6", x: 55.9, y: 53.2, mx: 27.8, my: 60.7, role: "팀장", status: "역할 배분 중", tagLift: 30 },
       { id: "뮤즈", name: "뮤즈", emoji: "🤍", color: "#cbbba7", x: 57.9, y: 29.4, mx: 54.6, my: 50.8, role: "일정·동선", status: "일정 확인 중" },
       { id: "부이", name: "부이", emoji: "💛", color: "#eab308", x: 34.9, y: 25.0, mx: 67.3, my: 60.7, role: "정보·후기", status: "소식 확인 중" },
@@ -1080,6 +1098,12 @@
       { id: "키링", name: "키링", emoji: "💜", color: "#9b6be0", x: 16.2, y: 45.2, mx: 64.7, my: 35.7, role: "자료·체크", status: "대기 중" },
       { id: "인스팅트", name: "인스팅트", emoji: "🖤", color: "#4a4642", x: 42.0, y: 53.6, mx: 92.3, my: 60.2, role: "검증·비교", status: "분석 대기" }
     ];
+
+    // 지니 아바타: 얼굴·상반신 정사각 크롭(320×320). 이미지를 바꾸면 ?v= 숫자를 올려 캐시를 비껴 갑니다.
+    function avatarTag(a) {
+      if (!a || !a.avatar) return "";
+      return `<img class="avatar-img" src="${a.avatar}" alt="${escapeHtml(a.id)}" loading="lazy" decoding="async" />`;
+    }
 
     const OFFICE_API = "https://ai-chatroom.aiagent1117.workers.dev";
     let bubblesOn = false;
@@ -1183,15 +1207,18 @@
         hs.classList.toggle("edge-right", px > 80);
         hs.classList.toggle("edge-left", px < 20);
         const shownStatus = a.status.length > 12 ? a.status.slice(0, 12) + "…" : a.status;
+        const tagLead = a.avatar
+          ? avatarTag(a)
+          : `<span class="dot" style="background:${a.color}"></span>`;
         hs.innerHTML = bubblesOn
-          ? `<div class="bubble-tag"><span class="dot" style="background:${a.color}"></span>${a.id} · ${shownStatus}</div>`
+          ? `<div class="bubble-tag">${tagLead}${a.id} · ${shownStatus}</div>`
           : "";
         hs.onclick = () => openCmdModal(a);
         hotspots.appendChild(hs);
 
         const c = document.createElement("button");
         c.className = "chip";
-        c.innerHTML = `${a.emoji} ${a.id}`;
+        c.innerHTML = a.avatar ? `${avatarTag(a)} ${a.id}` : `${a.emoji} ${a.id}`;
         c.onclick = () => openCmdModal(a);
         chips.appendChild(c);
       });
@@ -1376,7 +1403,7 @@
     }
 
     function openCmdModal(a) {
-      document.getElementById("modalTitle").textContent = `${a.emoji} ${a.name}`;
+      document.getElementById("modalTitle").innerHTML = a.avatar ? `${avatarTag(a)} ${a.name}` : `${a.emoji} ${a.name}`;
       document.getElementById("modalMeta").textContent = `${a.role} · "${a.status}"`;
       document.getElementById("modalText").value = `@${a.id} `;
       document.getElementById("modalBackdrop").classList.add("open");
@@ -1615,7 +1642,7 @@
       }
       return `
           <div class="msg-row ${mine ? "mine" : "other"}" data-msg-id="${m.id}">
-            ${mine ? "" : `<div class="msg-sender">${escapeHtml(m.sender_name || "")}</div>`}
+            ${mine ? "" : `<div class="msg-sender">${avatarTag(ASSISTANTS.find((x) => (m.sender_name || "").includes(x.id)))}${escapeHtml(m.sender_name || "")}</div>`}
             <div class="msg-bubble${hasImg ? " has-img" : ""}">${bubble}</div>
             <div class="msg-actions">
               <button type="button" class="act-btn" data-act="copy" data-id="${m.id}" title="원문 그대로 복사">📋 복사</button>
@@ -2065,7 +2092,8 @@
     function whoLabel(m) {
       if (m.sender_type === "owner") return "🩵 써니님";
       const a = ASSISTANTS.find((x) => (m.sender_name || "").includes(x.id));
-      return a ? `${a.emoji} ${a.id}` : `🤖 ${m.sender_name || "비서"}`;
+      if (!a) return `🤖 ${escapeHtml(m.sender_name || "비서")}`;
+      return a.avatar ? `${avatarTag(a)} ${a.id}` : `${a.emoji} ${a.id}`;
     }
 
     function summarizeActivity(m) {
@@ -2090,7 +2118,7 @@
       }
       box.innerHTML = rows.map((m) => `
         <div class="activity-row">
-          <span class="activity-who">${escapeHtml(whoLabel(m))}</span>
+          <span class="activity-who">${whoLabel(m)}</span>
           <span class="activity-what">${escapeHtml(summarizeActivity(m))}</span>
           <span class="activity-when">${escapeHtml(relTime(m.created_at))}</span>
         </div>
