@@ -1812,6 +1812,17 @@
       return data;
     }
 
+    // 전송 응답이 중간에 끊겨도 서버에는 내 글이 이미 올라갔을 수 있어요.
+    // 보내기 전 마지막 id 뒤로 내가 쓴 글이 몇 개 생겼는지 조용히 세어 봅니다.
+    async function countNewOwnMessages(afterId) {
+      try {
+        const msgs = await fetchRecentMessages(10);
+        return msgs.filter((m) => Number(m.id) > afterId && m.sender_type === "owner").length;
+      } catch (e) {
+        return 0;
+      }
+    }
+
     function renderMentionChips() {
       const box = document.getElementById("mentionChips");
       const names = ["전체", ...ASSISTANTS.map((a) => a.id)];
@@ -2807,44 +2818,78 @@
       if (!txt && !images.length) return;
       if (!officeKey) return alert("먼저 회의실 [🔑 키]에서 방 키를 연결해 주세요!");
 
-      const restoreBtn = () => {
-        chatSending = false;
-        btn.disabled = false;
-        btn.textContent = "전송";
+      const beforeId = Number(chatLastId) || 0;
+      const clearTyped = () => {
+        inp.value = "";
+        resizeChatInput();
       };
+
       chatSending = true;
       btn.disabled = true;
+      btn.textContent = "올리는 중…";
       renderChatAttach();
 
       let sent = 0;
+      let sendError = null;
       try {
         if (!images.length) {
-          btn.textContent = "올리는 중…";
           await sendMessage(txt, { skipRefresh: true });
+          sent = 1;
+          // 글이 이미 올라갔으니 입력창은 바로 비워요 — 이어지는 새로고침이 실패해도 같은 글을 두 번 보내지 않게.
+          clearTyped();
         } else {
           // 선택한 사진을 순서대로 1장씩 전송합니다. 첫 사진에만 입력한 글을 함께 담아요.
           for (let i = 0; i < images.length; i++) {
             btn.textContent = `올리는 중 (${i + 1}/${images.length})…`;
             await sendMessage(i === 0 ? txt : "", { image_data: images[i], skipRefresh: true });
             sent += 1;
+            // 올라간 사진은 바로 정리해요 — 중간에 끊겨도 성공한 사진을 다시 보내지 않게.
+            chatImages = images.slice(sent);
+            if (i === 0) clearTyped();
+            renderChatAttach();
           }
         }
-        await fetchMessages({ full: true, forceBottom: true });
-        inp.value = "";
-        resizeChatInput();
-        clearChatImages();
       } catch (err) {
-        // 마지막에 한 장씩 보냈으므로, 올라간 사진만 빼고 남은 사진은 다시 보낼 수 있게 둡니다.
-        restoreBtn();
-        if (sent) chatImages = chatImages.slice(sent);
+        sendError = err;
+        // 응답만 끊기고 서버에는 이미 올라간 경우가 있어요(아이폰 사파리 'Load failed').
+        // 보내기 전에 없던 내 글이 생겼다면 전송 실패로 보지 않고 조용히 넘어갑니다.
+        if (beforeId > 0) {
+          const expected = sent + 1;
+          const landed = await countNewOwnMessages(beforeId);
+          if (landed >= expected) {
+            sent = expected;
+            sendError = null;
+            if (images.length) chatImages = images.slice(sent);
+            else clearTyped();
+          }
+        }
+      } finally {
+        // 어떤 경우에도 버튼이 '올리는 중…'에 멈추지 않게 해요.
+        chatSending = false;
+        btn.disabled = false;
+        btn.textContent = "전송";
         renderChatAttach();
-        alert(images.length
-          ? `사진 ${images.length}장 중 ${sent}장을 올렸어요. 전송 실패: ${err.message}`
-          : "전송 실패: " + err.message);
+      }
+
+      if (sendError) {
+        const msg = images.length
+          ? `사진 ${images.length}장 중 ${sent}장을 올렸어요. 전송 실패: ${sendError.message}`
+          : "전송 실패: " + sendError.message;
+        // 알림창이 버튼 상태를 가리지 않게 화면을 먼저 그린 뒤 띄워요.
+        setTimeout(() => alert(msg), 30);
         return;
       }
-      restoreBtn();
-      renderChatAttach();
+
+      // 새로고침 실패는 전송 실패가 아니에요 — 글은 이미 올라갔으니 조용히 넘기고, 6초 폴링이 화면을 채웁니다.
+      let refreshed = false;
+      try {
+        refreshed = await fetchMessages({ full: true, forceBottom: true });
+      } catch (err) {}
+      if (!refreshed) {
+        setTimeout(() => {
+          try { fetchMessages({ full: true, forceBottom: true }); } catch (err) {}
+        }, 1200);
+      }
     };
 
     const memoEl = document.getElementById("dailyMemoInput");
