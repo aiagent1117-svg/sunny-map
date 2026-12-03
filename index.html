@@ -39,6 +39,22 @@
       -webkit-font-smoothing: antialiased;
     }
     .wrap { max-width: 780px; margin: 0 auto; padding: 18px 16px 56px; }
+    /* 맵 탭: 좁은 화면은 세로로 쌓고, 넓은 화면은 오피스 맵 + 활동/메모 2단 */
+    .map-grid { display: block; }
+    .map-side { display: block; }
+
+    /* 💻 넓은 화면(PC 모니터): 여백 없이 시원하게 더 넓게 쓰기 */
+    @media (min-width: 900px) {
+      .wrap { max-width: 1180px; padding: 20px 24px 60px; }
+      .tabs { max-width: 620px; margin-left: auto; margin-right: auto; margin-bottom: 16px; }
+      .map-grid { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+      .map-grid > .card, .map-side > .card { margin-bottom: 0; }
+      .map-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+      /* 긴 대화도 눈이 편하도록 말풍선 폭을 제한 */
+      .msg-row { max-width: min(80%, 780px); }
+      /* 블로그는 입력 폼이라 너무 넓히지 않고 가운데 정렬 */
+      #panel-blog > .card { max-width: 840px; margin-left: auto; margin-right: auto; }
+    }
     header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: top center; border: 2px solid #fff; box-shadow: 0 3px 10px rgba(43,36,29,0.12); }
@@ -243,6 +259,8 @@
 
     .chips-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 4px; scrollbar-width: none; }
     .chips-row::-webkit-scrollbar { display: none; }
+    /* 회의실 호출 버튼 줄: 화면 폭이 좁아도 버튼이 잘리지 않고 다음 줄로 넘어가요 */
+    #mentionChips { flex-wrap: wrap; row-gap: 6px; overflow: visible; }
     .chip {
       flex-shrink: 0;
       display: inline-flex;
@@ -853,6 +871,7 @@
         <img class="hero-art" src="./hero-sunset.jpg?v=2" alt="써니 캐릭터" />
       </div>
 
+      <div class="map-grid">
       <section class="card">
         <div style="margin-bottom:10px;">
           <h2 style="margin:0 0 2px;font-size:18px;font-weight:800;">본부 오피스</h2>
@@ -877,6 +896,7 @@
         <div class="chips-row" id="chipsRow"></div>
       </section>
 
+      <div class="map-side">
       <!-- ⚡ Star-Office-UI 스타일: 최근 본부 활동 로그 -->
       <section class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
@@ -901,6 +921,8 @@
         <textarea id="dailyMemoInput" placeholder="예: 여행 1일차 저녁 식당 고르기" style="width:100%;min-height:76px;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-family:inherit;font-size:13.5px;background:var(--card-soft);resize:vertical;"></textarea>
         <div id="memoSavedHint" style="font-size:11.5px;color:var(--green);margin-top:4px;min-height:16px;"></div>
       </section>
+      </div>
+      </div>
     </div>
 
     <!-- 3. ✍️ 블로그 작업실 -->
