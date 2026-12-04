@@ -1455,11 +1455,41 @@
       return headers;
     }
 
+    // 네트워크가 잠깐 끊기거나 서버 응답이 늦어도 fetch가 영원히 기다리지 않게 시간을 정해 둡니다.
+    const CHAT_FETCH_TIMEOUT_MS = 20000; // 일반 조회
+    const CHECK_FETCH_TIMEOUT_MS = 6000; // 전송 여부 확인용(짧게)
+    const SEND_TIMEOUT_MS = 18000; // 글 올리기(POST)
+
+    async function timeoutFetch(url, options, timeoutMs, timeoutMessage) {
+      const ms = Math.max(1000, Number(timeoutMs) || CHAT_FETCH_TIMEOUT_MS);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      try {
+        return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+      } catch (err) {
+        // AbortController로 끊긴 경우와 그냥 네트워크 오류를 구분해 이해하기 쉬운 말로 바꿔요.
+        if (err && (err.name === "AbortError" || controller.signal.aborted)) {
+          const e = new Error(timeoutMessage || "응답 시간이 초과되었어요.");
+          e.name = "TimeoutError";
+          e.isTimeout = true;
+          throw e;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     // 최신 N개만 한 번에 (200개짜리 방 전체를 매번 다시 받지 않아요)
-    async function fetchRecentMessages(limit) {
+    async function fetchRecentMessages(limit, timeoutMs) {
       if (!officeKey) return [];
       const n = Math.min(100, Math.max(1, Number(limit) || 12));
-      const res = await fetch(`${chatApiBase()}?tail=${n}`, { headers: chatHeaders() });
+      const res = await timeoutFetch(
+        `${chatApiBase()}?tail=${n}`,
+        { headers: chatHeaders() },
+        timeoutMs || CHAT_FETCH_TIMEOUT_MS,
+        "회의실을 불러오는 데 시간이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요."
+      );
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       return data.messages || [];
@@ -1470,7 +1500,12 @@
       let cursor = Math.max(0, Number(since) || 0);
       let all = [];
       for (let page = 0; page < 10; page++) {
-        const res = await fetch(`${chatApiBase()}?since=${cursor}&limit=100`, { headers: chatHeaders() });
+        const res = await timeoutFetch(
+          `${chatApiBase()}?since=${cursor}&limit=100`,
+          { headers: chatHeaders() },
+          CHAT_FETCH_TIMEOUT_MS,
+          "회의실 새 글을 불러오는 데 시간이 너무 오래 걸려요."
+        );
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         const chunk = data.messages || [];
@@ -1801,11 +1836,16 @@
       const payload = { text };
       if (opts.image_data) payload.image_data = opts.image_data;
       if (opts.ask_gemini) payload.ask_gemini = true;
-      const res = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload)
-      });
+      const res = await timeoutFetch(
+        url,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload)
+        },
+        SEND_TIMEOUT_MS,
+        "응답 시간이 초과되었어요. 새로고침 후 전송 여부를 확인해 주세요."
+      );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "전송 실패");
       if (!opts.skipRefresh) await fetchMessages({ forceBottom: true });
@@ -1816,7 +1856,8 @@
     // 보내기 전 마지막 id 뒤로 내가 쓴 글이 몇 개 생겼는지 조용히 세어 봅니다.
     async function countNewOwnMessages(afterId) {
       try {
-        const msgs = await fetchRecentMessages(10);
+        // 여기서 오래 붙잡히면 버튼이 '올리는 중…'에 남으니 짧게 끊습니다.
+        const msgs = await fetchRecentMessages(10, CHECK_FETCH_TIMEOUT_MS);
         return msgs.filter((m) => Number(m.id) > afterId && m.sender_type === "owner").length;
       } catch (e) {
         return 0;
@@ -2914,7 +2955,12 @@
       const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + officeKey };
       if (officeKey.startsWith("owner_")) headers["X-Room-Id"] = officeRoomId;
       try {
-        const res = await fetch(OFFICE_API + endpoint, { method: "POST", headers, body: JSON.stringify({ text: "📝 [오늘의 본부 메모]\n" + txt }) });
+        const res = await timeoutFetch(
+          OFFICE_API + endpoint,
+          { method: "POST", headers, body: JSON.stringify({ text: "📝 [오늘의 본부 메모]\n" + txt }) },
+          SEND_TIMEOUT_MS,
+          "응답 시간이 초과되었어요. 새로고침 후 공유 여부를 확인해 주세요."
+        );
         if (res.ok) {
           memoHint.textContent = "✅ 회의실에 공유되었어요!";
           await fetchMessages({ force: true, forceBottom: true });
@@ -2922,6 +2968,8 @@
         } else {
           alert("공유 실패");
         }
+      } catch (err) {
+        alert("메모 공유 실패: " + err.message);
       } finally {
         chatSending = false;
         btn.disabled = false;
