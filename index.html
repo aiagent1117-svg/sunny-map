@@ -976,14 +976,15 @@
         </div>
 
         <div class="blog-field">
-          <label>사진 첨부 (선택)</label>
+          <label>사진 첨부 (선택 · 최대 <span id="blogPhotoMax">15</span>장)</label>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn" id="blogAttachBtn">📷 사진 고르기</button>
+            <button type="button" class="btn" id="blogAttachBtn">📷 사진 고르기 (여러 장 가능)</button>
             <span style="font-size:12px;color:var(--muted);" id="blogPhotoHint">없음</span>
+            <button type="button" class="btn" id="blogClearBtn" style="display:none;padding:6px 10px;font-size:12px;">전체 지우기</button>
           </div>
-          <div class="attach-preview" id="blogAttachPreview" style="margin-top:8px;">
-            <img id="blogAttachImg" alt="첨부 사진 미리보기" />
-            <button type="button" class="attach-remove" id="blogAttachRemove">✕</button>
+          <div class="attach-strip" id="blogAttachPreview" aria-live="polite" style="margin-top:8px;"></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5;">
+            한 번에 여러 장 고르거나, 다시 눌러 더 담을 수 있어요. 담은 순서 그대로 회의실에 올라갑니다.
           </div>
         </div>
 
@@ -1111,7 +1112,7 @@
 
   <!-- 숨김 파일 선택 (회의실 · 블로그 공용 사진 첨부) -->
   <input type="file" id="chatImageInput" accept="image/*" multiple style="display:none;" />
-  <input type="file" id="blogImageInput" accept="image/*" style="display:none;" />
+  <input type="file" id="blogImageInput" accept="image/*" multiple style="display:none;" />
 
   <script>
     const ASSISTANTS = [
@@ -1137,10 +1138,17 @@
     let officeKey = "";
     let relayOn = localStorage.getItem("sunny_relay_on") === "1";
     const MAX_CHAT_IMAGES = 10;
+    // 블로그는 여행기처럼 사진이 많은 글을 한 번에 맡기게 15장까지 담아요.
+    // 사진은 한 장씩 순서대로 올리고 사이에 잠깐씩 쉬어서 서버 호출 제한(분당 30회)에 걸리지 않게 합니다.
+    const MAX_BLOG_IMAGES = 15;
+    const BLOG_SEND_GAP_MS = 260;
     let chatImages = [];
     let chatSending = false;
     let blogSending = false;
-    let blogImageData = null;
+    let blogImages = [];
+    let blogPreparing = false; // 사진 압축 중인지 (그 사이에는 보내기를 잠시 막아요)
+    let blogPromptLanded = false; // 사진 여러 장을 올리다 끊겼을 때 요청 글을 두 번 보내지 않으려고 기억
+    let blogPromptKey = ""; // 어떤 내용의 요청 글을 보냈는지 (주제를 고쳐 다시 누르면 새로 보내도록)
     let viewFont = localStorage.getItem("sunny_view_font") || "medium";
     let viewTheme = localStorage.getItem("sunny_view_theme") || "light";
     let blogType = "일상";
@@ -1345,32 +1353,98 @@
       if (skipped) alert(`사진은 한 번에 최대 ${MAX_CHAT_IMAGES}장까지 붙일 수 있어요. ${skipped}장은 넣지 않았어요.`);
     }
 
-    function setBlogImage(dataUrl) {
-      blogImageData = dataUrl;
+    // ✍️ 블로그 사진 여러 장: 회의실과 같은 가로 썸네일 목록으로 보여 주고, ×로 한 장씩 뺍니다.
+    function renderBlogAttach() {
       const wrap = document.getElementById("blogAttachPreview");
-      const img = document.getElementById("blogAttachImg");
-      const hint = document.getElementById("blogPhotoHint");
-      if (dataUrl) {
-        img.src = dataUrl;
-        wrap.classList.add("open");
-        hint.textContent = "1장 첨부됨";
-      } else {
-        img.removeAttribute("src");
+      const clearBtn = document.getElementById("blogClearBtn");
+      if (!wrap) return;
+      if (clearBtn) clearBtn.style.display = blogImages.length && !blogSending ? "" : "none";
+      if (!blogImages.length) {
+        wrap.innerHTML = "";
         wrap.classList.remove("open");
-        hint.textContent = "없음";
+        return;
       }
+      wrap.classList.add("open");
+      wrap.innerHTML =
+        `<span class="attach-count">${blogImages.length}/${MAX_BLOG_IMAGES}장</span>` +
+        blogImages.map((src, i) => `
+          <span class="attach-thumb">
+            <img src="${src}" alt="첨부 사진 ${i + 1}" data-blog-preview-idx="${i}" />
+            <button type="button" class="attach-remove" data-blog-remove-idx="${i}" title="이 사진 빼기"${blogSending ? " disabled" : ""}>✕</button>
+          </span>
+        `).join("");
     }
 
-    async function attachImage(file, target) {
-      if (!file) return;
-      if (!file.type || !file.type.startsWith("image/")) return alert("이미지 파일만 붙일 수 있어요.");
-      if (target !== "blog") return addChatImages([file]);
-      try {
-        const dataUrl = await compressImage(file);
-        setBlogImage(dataUrl);
-      } catch (e) {
-        alert(e.message || "사진을 처리하지 못했어요.");
+    function updateBlogPhotoHint() {
+      const hint = document.getElementById("blogPhotoHint");
+      if (!hint || blogPreparing) return;
+      if (!blogImages.length) hint.textContent = "없음";
+      else if (blogImages.length >= MAX_BLOG_IMAGES) hint.textContent = `${blogImages.length}장 (가득 참)`;
+      else hint.textContent = `${blogImages.length}장 담았어요 · 더 고를 수 있어요`;
+    }
+
+    function removeBlogImage(idx) {
+      if (blogSending) return;
+      if (idx < 0 || idx >= blogImages.length) return;
+      blogImages.splice(idx, 1);
+      blogPromptLanded = false; // 사진 목록이 바뀌면 다음 전송에 요청 글을 다시 담아요.
+      blogPromptKey = "";
+      renderBlogAttach();
+      updateBlogPhotoHint();
+    }
+
+    function clearBlogImages() {
+      if (blogSending) return;
+      blogImages = [];
+      blogPromptLanded = false;
+      blogPromptKey = "";
+      renderBlogAttach();
+      updateBlogPhotoHint();
+    }
+
+    // 여러 장을 한 번에 고르거나 다시 눌러 더 담아요. 담은 순서를 그대로 지켜 회의실에 올립니다.
+    async function addBlogImages(files) {
+      const list = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith("image/"));
+      if (!list.length) return alert("이미지 파일만 붙일 수 있어요.");
+      if (blogSending) return alert("지금 사진을 올리는 중이에요. 끝난 뒤에 다시 골라 주세요.");
+      if (blogPreparing) return alert("사진을 아직 준비하는 중이에요. 잠시만 기다려 주세요.");
+      if (blogImages.length >= MAX_BLOG_IMAGES) {
+        return alert(`사진은 최대 ${MAX_BLOG_IMAGES}장까지 담을 수 있어요. ×로 몇 장을 빼고 다시 골라 주세요.`);
       }
+      let skipped = 0;
+      blogPreparing = true;
+      const hint = document.getElementById("blogPhotoHint");
+      const attachBtn = document.getElementById("blogAttachBtn");
+      if (attachBtn) attachBtn.disabled = true;
+      try {
+        for (let i = 0; i < list.length; i++) {
+          if (blogImages.length >= MAX_BLOG_IMAGES) { skipped += 1; continue; }
+          if (hint) hint.textContent = `사진 준비 중 (${i + 1}/${list.length})…`;
+          try {
+            const dataUrl = await compressImage(list[i]);
+            if (blogImages.length >= MAX_BLOG_IMAGES) { skipped += 1; continue; }
+            blogImages.push(dataUrl);
+            blogPromptLanded = false;
+            blogPromptKey = "";
+            renderBlogAttach();
+          } catch (e) {
+            alert((list[i].name ? list[i].name + ": " : "") + (e.message || "사진을 처리하지 못했어요."));
+          }
+        }
+      } finally {
+        blogPreparing = false;
+        if (attachBtn) attachBtn.disabled = false;
+        updateBlogPhotoHint();
+      }
+      if (skipped) alert(`사진은 최대 ${MAX_BLOG_IMAGES}장까지 담을 수 있어요. ${skipped}장은 넣지 않았어요.`);
+    }
+
+    // 붙여넣기·단일 선택 공통: 블로그는 목록에 더하고, 회의실은 기존 방식 그대로.
+    async function attachImage(file, target) {
+      const list = (Array.isArray(file) ? file : [file]).filter(Boolean);
+      if (!list.length) return;
+      if (target !== "blog") return addChatImages(list);
+      return addBlogImages(list);
     }
 
     function openLightbox(src) {
@@ -1847,7 +1921,13 @@
         "응답 시간이 초과되었어요. 새로고침 후 전송 여부를 확인해 주세요."
       );
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "전송 실패");
+      if (!res.ok) {
+        // 부르는 쪽이 429(호출 제한)를 알아보고 잠깐 쉬었다 다시 보낼 수 있게 상태를 붙여 둬요.
+        const err = new Error(data.error || "전송 실패");
+        err.status = res.status;
+        if (data.retry_after_sec) err.retryAfterSec = Number(data.retry_after_sec);
+        throw err;
+      }
       if (!opts.skipRefresh) await fetchMessages({ forceBottom: true });
       return data;
     }
@@ -1934,7 +2014,12 @@
       if (place) lines.push(`장소: ${place}`);
       if (keywords) lines.push(`키워드: ${keywords}`);
       if (memo) lines.push(`추가 메모: ${memo}`);
-      if (blogImageData) lines.push("사진: 1장 함께 첨부했어요. 사진 내용도 글에 자연스럽게 녹여 주세요.");
+      if (blogImages.length === 1) lines.push("사진: 1장 함께 첨부했어요. 사진 내용도 글에 자연스럽게 녹여 주세요.");
+      else if (blogImages.length > 1) {
+        lines.push(
+          `사진: ${blogImages.length}장을 보낸 순서대로 함께 첨부했어요. 장마다 분위기와 장면이 다르니, 억지로 다 언급하지 말고 글의 흐름에 맞는 사진만 골라 자연스럽게 녹여 주세요.`
+        );
+      }
       lines.push(
         "",
         "[작성 형식]",
@@ -1946,33 +2031,142 @@
       return lines.join("\n");
     }
 
+    // 분당 호출 제한(429)에 걸리면 잠깐 쉬었다가 다시 시도해요. (429는 서버에 저장되지 않은 응답이라 다시 보내도 안전해요)
+    async function sendBlogMessageWithRetry(text, image, askGemini) {
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          return await sendMessage(text, { image_data: image, ask_gemini: askGemini, skipRefresh: true });
+        } catch (err) {
+          lastErr = err;
+          if (err && Number(err.status) === 429 && attempt < 2) {
+            const waitMs = Math.min(8000, Math.max(1500, (Number(err.retryAfterSec) || 3) * 1000));
+            await new Promise((r) => setTimeout(r, waitMs));
+            continue;
+          }
+          throw err;
+        }
+      }
+      throw lastErr || new Error("전송 실패");
+    }
+
+    // 같은 내용의 요청 글을 두 번 보내지 않으려고, 글 내용을 짧게 기억해 둘 열쇠를 만들어요.
+    function blogPromptSignature() {
+      return [
+        blogType,
+        document.getElementById("blogTopicInput").value.trim(),
+        document.getElementById("blogPlaceInput").value.trim(),
+        document.getElementById("blogKeywordsInput").value.trim(),
+        document.getElementById("blogMemoInput").value.trim(),
+        document.getElementById("blogAssistantSelect").value
+      ].join("\u0001");
+    }
+
     async function sendBlogDraft() {
       const topic = document.getElementById("blogTopicInput").value.trim();
-      if (!topic && !blogImageData) return alert("주제를 적어 주세요. (사진만으로도 요청할 수 있어요)");
+      if (!topic && !blogImages.length) return alert("주제를 적어 주세요. (사진만으로도 요청할 수 있어요)");
+      if (blogPreparing) return alert("사진을 아직 준비하는 중이에요. 조금만 기다렸다가 다시 눌러 주세요.");
       if (!officeKey) return alert("먼저 💬 회의실 [🔑 키]에서 연결해 주세요.");
       if (blogSending) return;
-      blogSending = true;
+
       const who = document.getElementById("blogAssistantSelect").value;
       const btn = document.getElementById("blogSendBtn");
-      btn.disabled = true;
-      const payload = buildBlogPrompt();
-      const image = blogImageData || undefined;
+      const label = "📨 회의실에 초안 요청 보내기";
+      const images = blogImages.slice();
       const askGemini = who === "@전체" || who === "@제미나이";
+      const beforeId = Number(chatLastId) || 0;
+      // 앞서 사진을 올리다 끊겨서 같은 내용의 요청 글이 이미 회의실에 도착했다면, 남은 사진만 이어서 올려요.
+      const promptKey = blogPromptSignature();
+      const needPrompt = !(images.length && blogPromptLanded && blogPromptKey === promptKey);
+      const payload = needPrompt ? buildBlogPrompt() : "";
+      if (!needPrompt) btn.setAttribute("title", "요청 글은 이미 회의실에 있어요. 남은 사진만 올라갑니다.");
+
+      blogSending = true;
+      btn.disabled = true;
+      btn.textContent = images.length ? `사진 올리는 중 (0/${images.length})…` : "📨 보내는 중…";
+      renderBlogAttach();
+
+      let sent = 0; // 회의실에 올라간 사진(글) 수
+      let sendError = null;
+      try {
+        if (!images.length) {
+          await sendBlogMessageWithRetry(payload, undefined, askGemini);
+          sent = 1;
+        } else {
+          // 사진은 한 장씩 순서대로 올려요. 첫 사진에 요청 글을 함께 담습니다.
+          for (let i = 0; i < images.length; i++) {
+            btn.textContent = `사진 올리는 중 (${i + 1}/${images.length})…`;
+            await sendBlogMessageWithRetry(i === 0 ? payload : "", images[i], i === 0 ? askGemini : false);
+            sent += 1;
+            if (i === 0 && needPrompt) {
+              blogPromptLanded = true;
+              blogPromptKey = promptKey;
+            }
+            // 올라간 사진은 바로 목록에서 빼요 — 중간에 끊겨도 성공한 사진을 다시 보내지 않게.
+            blogImages = images.slice(sent);
+            renderBlogAttach();
+            // 서버 호출 제한에 걸리지 않게 사진 사이에 잠깐 쉬어 가요.
+            if (i < images.length - 1) await new Promise((r) => setTimeout(r, BLOG_SEND_GAP_MS));
+          }
+        }
+      } catch (err) {
+        sendError = err;
+        // 응답만 끊기고 서버에는 이미 올라간 경우가 있어요(아이폰 사파리 'Load failed').
+        // 보내기 전에 없던 내 글이 생겼다면 전송 실패로 보지 않고 조용히 넘어갑니다.
+        if (beforeId > 0) {
+          const expected = sent + 1;
+          const landed = await countNewOwnMessages(beforeId);
+          if (landed >= expected) {
+            sent = expected;
+            sendError = null;
+            if (images.length) {
+              blogImages = images.slice(sent);
+              if (needPrompt) {
+                blogPromptLanded = true;
+                blogPromptKey = promptKey;
+              }
+              renderBlogAttach();
+            }
+          }
+        }
+        if (sendError && /load failed|failed to fetch|fetch failed|networkerror|network request failed/i.test(sendError.message || "") && !sendError.isTimeout) {
+          const netErr = new Error("네트워크 연결이 불안정했어요. 연결을 확인한 뒤 다시 눌러 주세요.");
+          netErr.name = "NetworkError";
+          sendError = netErr;
+        }
+      } finally {
+        blogSending = false;
+        btn.disabled = false;
+        btn.textContent = label;
+        renderBlogAttach();
+        updateBlogPhotoHint();
+      }
+
+      if (sendError) {
+        const left = blogImages.length;
+        const msg = images.length
+          ? `사진 ${images.length}장 중 ${sent}장을 올렸어요.` +
+            (left ? `\n남은 ${left}장은 블로그 탭에 그대로 담아 두었어요. 다시 누르면 남은 사진만 이어서 올라가요.` : "") +
+            `\n전송 실패: ${sendError.message}`
+          : "초안 요청 전송 실패: " + sendError.message;
+        // 알림창이 버튼 상태를 가리지 않게 화면을 먼저 그린 뒤 띄워요.
+        setTimeout(() => alert(msg), 30);
+        return;
+      }
+
+      // 다 올라갔으면 다음 글을 위해 사진 목록과 '요청 글 보냄' 표시를 비워 둬요.
+      blogPromptLanded = false;
+      blogPromptKey = "";
+      blogImages = [];
+      btn.removeAttribute("title");
+      renderBlogAttach();
+      updateBlogPhotoHint();
+      btn.textContent = "📨 보냈어요";
+      setTimeout(() => { btn.textContent = label; }, 1600);
 
       // 긴 초안 답장을 기다리지 않고 바로 회의실로 넘어가요. 답장은 회의실에서 도착하는 대로 보입니다.
-      sendMessage(payload, { image_data: image, ask_gemini: askGemini })
-        .catch((e) => {
-          alert("초안 요청 전송 실패: " + e.message);
-        })
-        .finally(() => {
-          blogSending = false;
-          btn.disabled = false;
-        });
-      setBlogImage(null);
-      btn.textContent = "📨 보냈어요";
-      setTimeout(() => { btn.textContent = "📨 회의실에 초안 요청 보내기"; }, 1600);
       document.querySelector('[data-tab="chat"]').click();
-      setTimeout(fetchMessages, 1200);
+      setTimeout(fetchMessages, 600);
     }
 
     function escapeHtml(s) {
@@ -2638,13 +2832,22 @@
     });
 
     // 📷 사진 첨부 (블로그)
+    document.getElementById("blogPhotoMax").textContent = MAX_BLOG_IMAGES;
     document.getElementById("blogAttachBtn").onclick = () => document.getElementById("blogImageInput").click();
     document.getElementById("blogImageInput").onchange = async (e) => {
-      const file = e.target.files && e.target.files[0];
+      const files = e.target.files ? Array.from(e.target.files) : [];
       e.target.value = "";
-      await attachImage(file, "blog");
+      if (files.length) await addBlogImages(files);
     };
-    document.getElementById("blogAttachRemove").onclick = () => setBlogImage(null);
+    document.getElementById("blogAttachPreview").addEventListener("click", (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const rm = t.closest("[data-blog-remove-idx]");
+      if (rm) return removeBlogImage(Number(rm.dataset.blogRemoveIdx));
+      const thumb = t.closest("[data-blog-preview-idx]");
+      if (thumb) openLightbox(thumb.src);
+    });
+    document.getElementById("blogClearBtn").onclick = () => clearBlogImages();
     document.getElementById("blogSendBtn").onclick = sendBlogDraft;
 
     // 붙여넣기로 사진 첨부
@@ -2653,16 +2856,16 @@
       const blogActive = document.getElementById("panel-blog").classList.contains("active");
       if (!chatActive && !blogActive) return;
       const items = (e.clipboardData && e.clipboardData.items) || [];
+      const files = [];
       for (const it of items) {
         if (it.type && it.type.startsWith("image/")) {
           const file = it.getAsFile && it.getAsFile();
-          if (file) {
-            e.preventDefault();
-            await attachImage(file, chatActive ? "chat" : "blog");
-            return;
-          }
+          if (file) files.push(file);
         }
       }
+      if (!files.length) return;
+      e.preventDefault();
+      await attachImage(files, chatActive ? "chat" : "blog");
     });
 
     // 사진 크게 보기
