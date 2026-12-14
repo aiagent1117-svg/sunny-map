@@ -2096,7 +2096,7 @@
           // 사진은 한 장씩 순서대로 올려요. 첫 사진에 요청 글을 함께 담습니다.
           for (let i = 0; i < images.length; i++) {
             btn.textContent = `사진 올리는 중 (${i + 1}/${images.length})…`;
-            await sendBlogMessageWithRetry(i === 0 ? payload : "", images[i], i === 0 ? askGemini : false);
+            await sendBlogMessageWithRetry(i === 0 ? payload : "", images[i], i === 0 && needPrompt ? askGemini : false);
             sent += 1;
             if (i === 0 && needPrompt) {
               blogPromptLanded = true;
