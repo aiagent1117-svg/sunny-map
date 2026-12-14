@@ -1139,7 +1139,8 @@
     let relayOn = localStorage.getItem("sunny_relay_on") === "1";
     const MAX_CHAT_IMAGES = 10;
     // 블로그는 여행기처럼 사진이 많은 글을 한 번에 맡기게 15장까지 담아요.
-    // 사진은 한 장씩 순서대로 올리고 사이에 잠깐씩 쉬어서 서버 호출 제한(분당 30회)에 걸리지 않게 합니다.
+    // 사진은 글 없이 한 장씩 순서대로 먼저 올리고, 요청 글은 맨 마지막 사진에 얹어 한 번만 보냅니다.
+    // (1장째에서 제미나이 답장을 기다리다 끊겨도 남은 사진이 사라지지 않게) 사이에 잠깐씩 쉬어 서버 호출 제한에도 걸리지 않게 해요.
     const MAX_BLOG_IMAGES = 15;
     const BLOG_SEND_GAP_MS = 260;
     let chatImages = [];
@@ -1149,6 +1150,7 @@
     let blogPreparing = false; // 사진 압축 중인지 (그 사이에는 보내기를 잠시 막아요)
     let blogPromptLanded = false; // 사진 여러 장을 올리다 끊겼을 때 요청 글을 두 번 보내지 않으려고 기억
     let blogPromptKey = ""; // 어떤 내용의 요청 글을 보냈는지 (주제를 고쳐 다시 누르면 새로 보내도록)
+    let blogUploadedCount = 0; // 이 사진 묶음에서 이미 회의실에 올린 장 수 (이어 보낼 때 요청 글의 '사진 N장' 숫자를 맞추려고)
     let viewFont = localStorage.getItem("sunny_view_font") || "medium";
     let viewTheme = localStorage.getItem("sunny_view_theme") || "light";
     let blogType = "일상";
@@ -1389,6 +1391,7 @@
       blogImages.splice(idx, 1);
       blogPromptLanded = false; // 사진 목록이 바뀌면 다음 전송에 요청 글을 다시 담아요.
       blogPromptKey = "";
+      blogUploadedCount = 0;
       renderBlogAttach();
       updateBlogPhotoHint();
     }
@@ -1398,6 +1401,7 @@
       blogImages = [];
       blogPromptLanded = false;
       blogPromptKey = "";
+      blogUploadedCount = 0;
       renderBlogAttach();
       updateBlogPhotoHint();
     }
@@ -1426,6 +1430,7 @@
             blogImages.push(dataUrl);
             blogPromptLanded = false;
             blogPromptKey = "";
+            blogUploadedCount = 0;
             renderBlogAttach();
           } catch (e) {
             alert((list[i].name ? list[i].name + ": " : "") + (e.message || "사진을 처리하지 못했어요."));
@@ -2014,10 +2019,12 @@
       if (place) lines.push(`장소: ${place}`);
       if (keywords) lines.push(`키워드: ${keywords}`);
       if (memo) lines.push(`추가 메모: ${memo}`);
-      if (blogImages.length === 1) lines.push("사진: 1장 함께 첨부했어요. 사진 내용도 글에 자연스럽게 녹여 주세요.");
-      else if (blogImages.length > 1) {
+      // 이어 보내기로 남은 사진만 올릴 때도 실제 사진 장수가 되도록, 이미 올린 장수까지 더해요.
+      const photoTotal = blogImages.length + blogUploadedCount;
+      if (photoTotal === 1) lines.push("사진: 1장 함께 첨부했어요. 사진 내용도 글에 자연스럽게 녹여 주세요.");
+      else if (photoTotal > 1) {
         lines.push(
-          `사진: ${blogImages.length}장을 보낸 순서대로 함께 첨부했어요. 장마다 분위기와 장면이 다르니, 억지로 다 언급하지 말고 글의 흐름에 맞는 사진만 골라 자연스럽게 녹여 주세요.`
+          `사진: ${photoTotal}장을 보낸 순서대로 함께 첨부했어요. 장마다 분위기와 장면이 다르니, 억지로 다 언급하지 말고 글의 흐름에 맞는 사진만 골라 자연스럽게 녹여 주세요.`
         );
       }
       lines.push(
@@ -2062,6 +2069,51 @@
       ].join("\u0001");
     }
 
+    // 사진은 글 없이 1장씩 먼저 올리고, 요청 글(제미나이 호출)은 맨 마지막 사진에 얹어 한 번만 보내요.
+    // 이렇게 하면 1장째에서 제미나이 답장을 기다리다 응답이 끊겨도 남은 사진이 통째로 사라지지 않아요.
+    function buildBlogSteps(images, needPrompt, payload, askGemini) {
+      const steps = [];
+      if (!images.length) {
+        if (needPrompt) steps.push({ text: payload, askGemini, isPrompt: true, photoIndex: -1 });
+        return steps;
+      }
+      for (let i = 0; i < images.length; i++) {
+        const withPrompt = needPrompt && i === images.length - 1;
+        steps.push({
+          text: withPrompt ? payload : "",
+          image: images[i],
+          askGemini: withPrompt ? askGemini : false,
+          isPrompt: withPrompt,
+          photoIndex: i
+        });
+      }
+      return steps;
+    }
+
+    // 응답만 끊기고 서버에는 이미 올라간 글이 있는지 짧게 확인해요. 찾으면 그 글의 id, 없으면 0.
+    // (제미나이 답장을 기다리다 18초 타임아웃이 나는 경우가 대부분이라, 이 글이 올라갔는지가 중요해요)
+    async function findLandedOwnMessage(afterId, step) {
+      const want = String((step && step.text) || "").trim().slice(0, 24);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const msgs = await fetchRecentMessages(20, CHECK_FETCH_TIMEOUT_MS);
+          const mine = msgs
+            .filter((m) => Number(m.id) > afterId && m.sender_type === "owner")
+            .sort((a, b) => Number(a.id) - Number(b.id));
+          const hit = mine.find((m) => {
+            if (step && step.image) return Boolean(Number(m.has_image));
+            if (!want) return true;
+            return String(m.content || "").trim().slice(0, 24) === want;
+          });
+          if (hit) return Number(hit.id);
+        } catch (e) {
+          // 확인 조회가 실패하면 잠깐 쉬었다 다시 봐요.
+        }
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 700));
+      }
+      return 0;
+    }
+
     async function sendBlogDraft() {
       const topic = document.getElementById("blogTopicInput").value.trim();
       if (!topic && !blogImages.length) return alert("주제를 적어 주세요. (사진만으로도 요청할 수 있어요)");
@@ -2074,66 +2126,78 @@
       const label = "📨 회의실에 초안 요청 보내기";
       const images = blogImages.slice();
       const askGemini = who === "@전체" || who === "@제미나이";
-      const beforeId = Number(chatLastId) || 0;
+      let beforeId = Number(chatLastId) || 0;
+      if (!beforeId) {
+        // 회의실을 아직 한 번도 불러오지 않았으면, 끊겼을 때 확인할 기준점을 지금 잡아 둬요.
+        try {
+          const last = await fetchRecentMessages(1, CHECK_FETCH_TIMEOUT_MS);
+          if (last.length) beforeId = Number(last[last.length - 1].id) || 0;
+        } catch (e) {
+          beforeId = 0;
+        }
+      }
       // 앞서 사진을 올리다 끊겨서 같은 내용의 요청 글이 이미 회의실에 도착했다면, 남은 사진만 이어서 올려요.
       const promptKey = blogPromptSignature();
       const needPrompt = !(images.length && blogPromptLanded && blogPromptKey === promptKey);
       const payload = needPrompt ? buildBlogPrompt() : "";
       if (!needPrompt) btn.setAttribute("title", "요청 글은 이미 회의실에 있어요. 남은 사진만 올라갑니다.");
 
+      const steps = buildBlogSteps(images, needPrompt, payload, askGemini);
+      const totalPhotos = images.length;
+      let lastOkId = beforeId; // 서버에 올라간 걸 확인한 마지막 내 글 id
+
       blogSending = true;
       btn.disabled = true;
-      btn.textContent = images.length ? `사진 올리는 중 (0/${images.length})…` : "📨 보내는 중…";
+      btn.textContent = totalPhotos ? `사진 올리는 중 (0/${totalPhotos})…` : "📨 보내는 중…";
       renderBlogAttach();
 
-      let sent = 0; // 회의실에 올라간 사진(글) 수
+      let sentPhotos = 0; // 회의실에 올라간 사진 수
+      let promptSent = false; // 요청 글까지 올라갔는지
       let sendError = null;
       try {
-        if (!images.length) {
-          await sendBlogMessageWithRetry(payload, undefined, askGemini);
-          sent = 1;
-        } else {
-          // 사진은 한 장씩 순서대로 올려요. 첫 사진에 요청 글을 함께 담습니다.
-          for (let i = 0; i < images.length; i++) {
-            btn.textContent = `사진 올리는 중 (${i + 1}/${images.length})…`;
-            await sendBlogMessageWithRetry(i === 0 ? payload : "", images[i], i === 0 && needPrompt ? askGemini : false);
-            sent += 1;
-            if (i === 0 && needPrompt) {
-              blogPromptLanded = true;
-              blogPromptKey = promptKey;
-            }
-            // 올라간 사진은 바로 목록에서 빼요 — 중간에 끊겨도 성공한 사진을 다시 보내지 않게.
-            blogImages = images.slice(sent);
-            renderBlogAttach();
-            // 서버 호출 제한에 걸리지 않게 사진 사이에 잠깐 쉬어 가요.
-            if (i < images.length - 1) await new Promise((r) => setTimeout(r, BLOG_SEND_GAP_MS));
+        for (let i = 0; i < steps.length; i++) {
+          const step = steps[i];
+          btn.textContent = step.isPrompt
+            ? "📨 초안 요청 보내는 중…"
+            : `사진 올리는 중 (${step.photoIndex + 1}/${totalPhotos})…`;
+          let data = null;
+          let stepErr = null;
+          try {
+            data = await sendBlogMessageWithRetry(step.text, step.image, step.askGemini);
+          } catch (err) {
+            stepErr = err;
           }
+
+          if (stepErr) {
+            // 응답만 끊기고 서버에는 이미 올라간 경우가 있어요(제미나이 답장 대기 18초 타임아웃·아이폰 사파리 'Load failed').
+            // 이 단계의 글이 서버에 있으면 실패로 보지 않고 다음 장으로 계속 넘어가요.
+            const landedId = lastOkId > 0 ? await findLandedOwnMessage(lastOkId, step) : 0;
+            if (!landedId) {
+              sendError = stepErr;
+              break;
+            }
+            lastOkId = Math.max(lastOkId, landedId);
+          } else if (data && Number(data.id)) {
+            lastOkId = Math.max(lastOkId, Number(data.id));
+          }
+
+          if (step.image) {
+            sentPhotos += 1;
+            blogUploadedCount += 1;
+            // 올라간 사진은 바로 목록에서 빼요 — 중간에 끊겨도 성공한 사진을 다시 보내지 않게.
+            blogImages = images.slice(sentPhotos);
+            renderBlogAttach();
+          }
+          if (step.isPrompt) {
+            promptSent = true;
+            blogPromptLanded = true;
+            blogPromptKey = promptKey;
+          }
+          // 서버 호출 제한에 걸리지 않게 사진 사이에 잠깐 쉬어 가요.
+          if (i < steps.length - 1) await new Promise((r) => setTimeout(r, BLOG_SEND_GAP_MS));
         }
       } catch (err) {
-        sendError = err;
-        // 응답만 끊기고 서버에는 이미 올라간 경우가 있어요(아이폰 사파리 'Load failed').
-        // 보내기 전에 없던 내 글이 생겼다면 전송 실패로 보지 않고 조용히 넘어갑니다.
-        if (beforeId > 0) {
-          const expected = sent + 1;
-          const landed = await countNewOwnMessages(beforeId);
-          if (landed >= expected) {
-            sent = expected;
-            sendError = null;
-            if (images.length) {
-              blogImages = images.slice(sent);
-              if (needPrompt) {
-                blogPromptLanded = true;
-                blogPromptKey = promptKey;
-              }
-              renderBlogAttach();
-            }
-          }
-        }
-        if (sendError && /load failed|failed to fetch|fetch failed|networkerror|network request failed/i.test(sendError.message || "") && !sendError.isTimeout) {
-          const netErr = new Error("네트워크 연결이 불안정했어요. 연결을 확인한 뒤 다시 눌러 주세요.");
-          netErr.name = "NetworkError";
-          sendError = netErr;
-        }
+        sendError = sendError || err;
       } finally {
         blogSending = false;
         btn.disabled = false;
@@ -2143,10 +2207,16 @@
       }
 
       if (sendError) {
+        if (/load failed|failed to fetch|fetch failed|networkerror|network request failed/i.test(sendError.message || "") && !sendError.isTimeout) {
+          const netErr = new Error("네트워크 연결이 불안정했어요. 연결을 확인한 뒤 다시 눌러 주세요.");
+          netErr.name = "NetworkError";
+          sendError = netErr;
+        }
         const left = blogImages.length;
-        const msg = images.length
-          ? `사진 ${images.length}장 중 ${sent}장을 올렸어요.` +
+        const msg = totalPhotos
+          ? `사진 ${totalPhotos}장 중 ${sentPhotos}장을 올렸어요.` +
             (left ? `\n남은 ${left}장은 블로그 탭에 그대로 담아 두었어요. 다시 누르면 남은 사진만 이어서 올라가요.` : "") +
+            (needPrompt && !promptSent ? "\n초안 요청 글은 아직 못 보냈어요. 다시 누르면 모자란 사진과 요청 글만 이어서 보내요." : "") +
             `\n전송 실패: ${sendError.message}`
           : "초안 요청 전송 실패: " + sendError.message;
         // 알림창이 버튼 상태를 가리지 않게 화면을 먼저 그린 뒤 띄워요.
@@ -2158,6 +2228,7 @@
       blogPromptLanded = false;
       blogPromptKey = "";
       blogImages = [];
+      blogUploadedCount = 0;
       btn.removeAttribute("title");
       renderBlogAttach();
       updateBlogPhotoHint();
