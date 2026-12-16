@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사무실 블로그 썸네일</title>
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-2: #eef2f6;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #0b57d0;
+    --accent-soft: #e8f0fe;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f141b;
+      --surface: #18202b;
+      --surface-2: #222c3a;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2c3748;
+      --accent: #4d8dff;
+      --accent-soft: rgba(77, 141, 255, 0.16);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0b57d0, #1e3a8a);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (min-width: 780px) {
+    .grid {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 22px;
+    }
+    .preview-card {
+      position: sticky;
+      top: 16px;
+    }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .preview-card.dragover {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow);
+  }
+  .preview-card.dragover .canvas-box::after {
+    content: "여기에 사진을 놓아주세요";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(11, 87, 208, 0.16);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    text-shadow: 0 1px 6px rgba(15, 23, 42, 0.5);
+    pointer-events: none;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .btn {
+    appearance: none;
+    border: 0;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .section {
+    margin-bottom: 16px;
+  }
+  .section:last-child {
+    margin-bottom: 0;
+  }
+  .label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .seg-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chip.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  textarea {
+    resize: vertical;
+    min-height: 62px;
+    line-height: 1.4;
+  }
+  .sliders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+  }
+  .slider-item label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.45;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #111827;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 50;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">이</div>
+      <div>
+        <h1>이윤구 의원 블로그 썸네일</h1>
+        <p>사진·날짜·제목 넣고 바로 저장 (1:1 / 4:3)</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card preview-card">
+      <div class="canvas-box">
+        <canvas id="cv" width="1000" height="1000"></canvas>
+      </div>
+      <div class="actions-row">
+        <label class="btn btn-secondary" for="photoInput">📷 사진 고르기</label>
+        <button class="btn btn-primary" id="saveBtn" type="button">⬇️ PNG 저장</button>
+      </div>
+      <input id="photoInput" type="file" accept="image/*">
+      <div class="sliders" id="photoControls" style="display:none;">
+        <div class="slider-item">
+          <label><span>사진 확대</span><span id="zoomVal">100%</span></label>
+          <input id="zoomRange" type="range" min="100" max="200" value="100">
+        </div>
+        <div class="slider-item">
+          <label><span>가로/세로 위치</span><span id="posVal">중앙</span></label>
+          <input id="posRange" type="range" min="-100" max="100" value="0">
+        </div>
+      </div>
+      <p class="hint">사진을 안 고른 상태에서도 저장돼요. 사진 파일을 이 화면에 끌어다 놓아도 들어가요. 인물 사진이 잘리면 아래 슬라이더로 위치를 맞춰 보세요.</p>
+    </div>
+
+    <div class="card">
+      <div class="section">
+        <span class="label">1. 글 종류 (색상 프리셋)</span>
+        <div class="seg-row" id="presetRow">
+          <button type="button" class="chip active" data-preset="diary"><span class="dot" style="background:#0b57d0"></span>머슴 의원 일기</button>
+          <button type="button" class="chip" data-preset="civil"><span class="dot" style="background:#0f766e"></span>민원 해결 보고</button>
+          <button type="button" class="chip" data-preset="press"><span class="dot" style="background:#ea580c"></span>언론보도 · 정책</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <span class="label">2. 틀 모양 &amp; 비율</span>
+        <div class="seg-row" style="margin-bottom:8px;" id="layoutRow">
+          <button type="button" class="chip active" data-layout="split">좌우 분할형</button>
+          <button type="button" class="chip" data-layout="bottom">사진 전체 + 하단 배너</button>
+        </div>
+        <div class="seg-row" id="ratioRow">
+          <button type="button" class="chip active" data-ratio="1:1">정사각형 (1:1 · 네이버 기본)</button>
+          <button type="button" class="chip" data-ratio="4:3">가로형 (4:3)</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <span class="label">3. 날짜 · 제목 · 한 줄 요약</span>
+        <div class="field-row">
+          <input id="dateInput" type="text" placeholder="12.16">
+          <input id="badgeInput" type="text" placeholder="머슴 의원 일기">
+        </div>
+        <textarea id="titleInput" placeholder="제목 (엔터로 줄바꿈 가능)"></textarea>
+        <div style="margin-top:8px;">
+          <input id="footerInput" type="text" placeholder="하단 이름 (예: 경남도의원 이윤구)">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">저장했어요!</div>
+
+<script>
+(function() {
+  const PRESETS = {
+    diary: {
+      name: "머슴 의원 일기",
+      badge: "머슴 의원 일기",
+      primary: "#0b57d0",
+      secondary: "#1e3a8a",
+      accent: "#93c5fd",
+      defaultTitle: "동면 노인회 간담회\n노포 민원 현장 방문"
+    },
+    civil: {
+      name: "민원 해결 보고",
+      badge: "민원 해결 보고",
+      primary: "#0f766e",
+      secondary: "#115e59",
+      accent: "#6ee7b7",
+      defaultTitle: "사송 육교 미끄럼 방지\n설치 완료 현장 점검"
+    },
+    press: {
+      name: "언론보도 · 정책",
+      badge: "언론보도 · 정책",
+      primary: "#1e293b",
+      secondary: "#0f172a",
+      accent: "#fb923c",
+      defaultTitle: "어린이보호구역 예산\n사고 예방 중심 개편 제안"
+    }
+  };
+
+  function todayMMDD() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return m + "." + day;
+  }
+
+  const state = {
+    preset: localStorage.getItem("thumb_preset") || "diary",
+    layout: localStorage.getItem("thumb_layout") || "split",
+    ratio: localStorage.getItem("thumb_ratio") || "1:1",
+    date: todayMMDD(),
+    badge: localStorage.getItem("thumb_badge") || PRESETS.diary.badge,
+    title: PRESETS[localStorage.getItem("thumb_preset") || "diary"].defaultTitle,
+    footer: localStorage.getItem("thumb_footer") || "경남도의원 이윤구",
+    zoom: 100,
+    pos: 0,
+    img: null
+  };
+
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const photoInput = document.getElementById("photoInput");
+  const photoControls = document.getElementById("photoControls");
+  const zoomRange = document.getElementById("zoomRange");
+  const posRange = document.getElementById("posRange");
+  const zoomVal = document.getElementById("zoomVal");
+  const posVal = document.getElementById("posVal");
+  const dateInput = document.getElementById("dateInput");
+  const badgeInput = document.getElementById("badgeInput");
+  const titleInput = document.getElementById("titleInput");
+  const footerInput = document.getElementById("footerInput");
+  const saveBtn = document.getElementById("saveBtn");
+  const toast = document.getElementById("toast");
+
+  dateInput.value = state.date;
+  badgeInput.value = state.badge;
+  titleInput.value = state.title;
+  footerInput.value = state.footer;
+
+  function syncActiveChips() {
+    document.querySelectorAll("#presetRow .chip").forEach(b => {
+      b.classList.toggle("active", b.dataset.preset === state.preset);
+    });
+    document.querySelectorAll("#layoutRow .chip").forEach(b => {
+      b.classList.toggle("active", b.dataset.layout === state.layout);
+    });
+    document.querySelectorAll("#ratioRow .chip").forEach(b => {
+      b.classList.toggle("active", b.dataset.ratio === state.ratio);
+    });
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove("show"), 2000);
+  }
+
+  function wrapLines(text, maxWidth, font) {
+    ctx.font = font;
+    const rawLines = (text || "").split(/\r?\n/);
+    const out = [];
+    for (const raw of rawLines) {
+      if (!raw.trim()) continue;
+      let line = "";
+      for (const ch of raw) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          out.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) out.push(line);
+    }
+    return out.slice(0, 4);
+  }
+
+  function drawPlaceholderScene(x, y, w, h, p) {
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, "#dbeafe");
+    grad.addColorStop(1, "#bfdbfe");
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, w, h);
+
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = p.primary;
+    ctx.beginPath();
+    ctx.arc(x + w * 0.78, y + h * 0.25, w * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + w * 0.25, y + h * 0.78, w * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = "#1e3a8a";
+    ctx.font = "700 30px Pretendard, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("📷 현장 사진을 선택해 주세요", x + w / 2, y + h / 2 - 8);
+    ctx.fillStyle = "#475569";
+    ctx.font = "500 22px Pretendard, sans-serif";
+    ctx.fillText("왼쪽 '사진 고르기' 버튼을 누르면 바로 들어갑니다", x + w / 2, y + h / 2 + 34);
+    ctx.textAlign = "left";
+  }
+
+  function drawImageCover(img, dx, dy, dw, dh) {
+    const scaleBase = Math.max(dw / img.width, dh / img.height);
+    const scale = scaleBase * (state.zoom / 100);
+    const sw = img.width * scale;
+    const sh = img.height * scale;
+    const extraX = Math.max(0, sw - dw);
+    const extraY = Math.max(0, sh - dh);
+    const offsetRatio = state.pos / 100;
+    const ox = dx - extraX / 2 - offsetRatio * (extraX / 2);
+    const oy = dy - extraY / 2 - offsetRatio * (extraY / 2);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(dx, dy, dw, dh);
+    ctx.clip();
+    ctx.drawImage(img, ox, oy, sw, sh);
+    ctx.restore();
+  }
+
+  function render() {
+    const W = state.ratio === "4:3" ? 1200 : 1000;
+    const H = state.ratio === "4:3" ? 900 : 1000;
+    if (cv.width !== W || cv.height !== H) {
+      cv.width = W;
+      cv.height = H;
+    }
+
+    const p = PRESETS[state.preset] || PRESETS.diary;
+    ctx.clearRect(0, 0, W, H);
+
+    if (state.layout === "split") {
+      const panelW = Math.round(W * 0.39);
+      const photoX = panelW;
+      const photoW = W - panelW;
+
+      if (state.img) {
+        drawImageCover(state.img, photoX, 0, photoW, H);
+      } else {
+        drawPlaceholderScene(photoX, 0, photoW, H, p);
+      }
+
+      const panelGrad = ctx.createLinearGradient(0, 0, 0, H);
+      panelGrad.addColorStop(0, p.primary);
+      panelGrad.addColorStop(1, p.secondary);
+      ctx.fillStyle = panelGrad;
+      ctx.fillRect(0, 0, panelW, H);
+
+      ctx.fillStyle = p.accent;
+      ctx.fillRect(0, 0, 12, H);
+
+      const pad = 42;
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.beginPath();
+      ctx.roundRect(pad, 52, panelW - pad * 2, 46, 23);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 22px Pretendard, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText((state.badge || p.badge).slice(0, 14), panelW / 2, 83);
+      ctx.textAlign = "left";
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 108px Pretendard, 'Do Hyeon', sans-serif";
+      ctx.fillText(state.date || todayMMDD(), pad, 224);
+
+      ctx.fillStyle = p.accent;
+      ctx.fillRect(pad, 256, 72, 6);
+
+      const titleFont = "700 40px Pretendard, sans-serif";
+      const lines = wrapLines(state.title, panelW - pad * 2, titleFont);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = titleFont;
+      lines.forEach((ln, idx) => {
+        ctx.fillText(ln, pad, 336 + idx * 56);
+      });
+
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.font = "600 24px Pretendard, sans-serif";
+      ctx.fillText(state.footer || "경남도의원 이윤구", pad, H - 56);
+
+    } else {
+      if (state.img) {
+        drawImageCover(state.img, 0, 0, W, H);
+      } else {
+        drawPlaceholderScene(0, 0, W, H, p);
+      }
+
+      const barH = Math.round(H * 0.36);
+      const barY = H - barH;
+      const shade = ctx.createLinearGradient(0, barY - 120, 0, H);
+      shade.addColorStop(0, "rgba(15, 23, 42, 0)");
+      shade.addColorStop(0.32, "rgba(15, 23, 42, 0.72)");
+      shade.addColorStop(1, "rgba(15, 23, 42, 0.94)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, barY - 120, W, barH + 120);
+
+      const pad = 54;
+      const topY = H - barH + 36;
+
+      ctx.fillStyle = p.primary;
+      ctx.beginPath();
+      ctx.roundRect(pad, topY, 210, 48, 12);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 24px Pretendard, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText((state.badge || p.badge).slice(0, 12), pad + 105, topY + 32);
+      ctx.textAlign = "left";
+
+      ctx.fillStyle = p.accent;
+      ctx.font = "800 34px Pretendard, sans-serif";
+      ctx.fillText(state.date || todayMMDD(), pad + 230, topY + 35);
+
+      const titleFont = "800 54px Pretendard, sans-serif";
+      const lines = wrapLines(state.title, W - pad * 2, titleFont).slice(0, 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = titleFont;
+      lines.forEach((ln, idx) => {
+        ctx.fillText(ln, pad, topY + 114 + idx * 70);
+      });
+
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.font = "600 26px Pretendard, sans-serif";
+      ctx.fillText(state.footer || "경남도의원 이윤구", pad, H - 38);
+    }
+  }
+
+  document.getElementById("presetRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    const k = btn.dataset.preset;
+    const prevDefault = PRESETS[state.preset].defaultTitle;
+    state.preset = k;
+    localStorage.setItem("thumb_preset", k);
+    state.badge = PRESETS[k].badge;
+    badgeInput.value = state.badge;
+    localStorage.setItem("thumb_badge", state.badge);
+    if (!titleInput.value.trim() || titleInput.value === prevDefault) {
+      state.title = PRESETS[k].defaultTitle;
+      titleInput.value = state.title;
+    }
+    syncActiveChips();
+    render();
+  });
+
+  document.getElementById("layoutRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    state.layout = btn.dataset.layout;
+    localStorage.setItem("thumb_layout", state.layout);
+    syncActiveChips();
+    render();
+  });
+
+  document.getElementById("ratioRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    state.ratio = btn.dataset.ratio;
+    localStorage.setItem("thumb_ratio", state.ratio);
+    syncActiveChips();
+    render();
+  });
+
+  dateInput.addEventListener("input", () => {
+    state.date = dateInput.value;
+    render();
+  });
+  badgeInput.addEventListener("input", () => {
+    state.badge = badgeInput.value;
+    localStorage.setItem("thumb_badge", state.badge);
+    render();
+  });
+  titleInput.addEventListener("input", () => {
+    state.title = titleInput.value;
+    render();
+  });
+  footerInput.addEventListener("input", () => {
+    state.footer = footerInput.value;
+    localStorage.setItem("thumb_footer", state.footer);
+    render();
+  });
+
+  function loadImageFile(file) {
+    if (!file) return;
+    if (file.type && !file.type.startsWith("image/")) {
+      showToast("이미지 파일만 넣을 수 있어요");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        state.img = img;
+        state.zoom = 100;
+        state.pos = 0;
+        zoomRange.value = 100;
+        posRange.value = 0;
+        zoomVal.textContent = "100%";
+        posVal.textContent = "중앙";
+        photoControls.style.display = "grid";
+        render();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  photoInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    loadImageFile(file);
+  });
+
+  const dropZone = document.querySelector(".preview-card");
+  let dragDepth = 0;
+
+  dropZone.addEventListener("dragenter", () => {
+    dragDepth++;
+    dropZone.classList.add("dragover");
+  });
+  dropZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  });
+  dropZone.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropZone.classList.remove("dragover");
+  });
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropZone.classList.remove("dragover");
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) loadImageFile(file);
+  });
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => e.preventDefault());
+
+  zoomRange.addEventListener("input", () => {
+    state.zoom = Number(zoomRange.value);
+    zoomVal.textContent = state.zoom + "%";
+    render();
+  });
+
+  posRange.addEventListener("input", () => {
+    state.pos = Number(posRange.value);
+    posVal.textContent = state.pos === 0 ? "중앙" : (state.pos > 0 ? "+" + state.pos : String(state.pos));
+    render();
+  });
+
+  saveBtn.addEventListener("click", () => {
+    const safeDate = (state.date || todayMMDD()).replace(/[^0-9.-]/g, "") || "thumb";
+    const filename = "이윤구의원_썸네일_" + safeDate + ".png";
+    cv.toBlob((blob) => {
+      if (!blob) {
+        const url = cv.toDataURL("image/png");
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast("썸네일을 저장했어요!");
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("썸네일을 저장했어요!");
+    }, "image/png");
+  });
+
+  syncActiveChips();
+  render();
+})();
+</script>
+</body>
+</html>
