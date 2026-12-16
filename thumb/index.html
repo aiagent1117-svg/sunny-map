@@ -254,6 +254,12 @@
     color: var(--muted);
     margin-bottom: 4px;
   }
+  .title-scale {
+    margin-top: 10px;
+    padding: 9px 12px 7px;
+    border-radius: 12px;
+    background: var(--surface-2);
+  }
   input[type="range"] {
     width: 100%;
     accent-color: var(--accent);
@@ -354,6 +360,10 @@
         <div style="margin-top:8px;">
           <input id="footerInput" type="text" placeholder="하단 이름 (예: 경남도의원 이윤구)">
         </div>
+        <div class="title-scale slider-item">
+          <label><span>제목 글씨 크기</span><span id="titleScaleVal">100%</span></label>
+          <input id="titleScaleRange" type="range" min="70" max="140" step="5" value="100">
+        </div>
       </div>
     </div>
   </div>
@@ -405,6 +415,7 @@
     badge: localStorage.getItem("thumb_badge") || PRESETS.diary.badge,
     title: PRESETS[localStorage.getItem("thumb_preset") || "diary"].defaultTitle,
     footer: localStorage.getItem("thumb_footer") || "경남도의원 이윤구",
+    titleScale: Math.min(140, Math.max(70, Number(localStorage.getItem("thumb_title_scale")) || 100)),
     zoom: 100,
     pos: 0,
     img: null
@@ -422,6 +433,8 @@
   const badgeInput = document.getElementById("badgeInput");
   const titleInput = document.getElementById("titleInput");
   const footerInput = document.getElementById("footerInput");
+  const titleScaleRange = document.getElementById("titleScaleRange");
+  const titleScaleVal = document.getElementById("titleScaleVal");
   const saveBtn = document.getElementById("saveBtn");
   const toast = document.getElementById("toast");
 
@@ -429,6 +442,8 @@
   badgeInput.value = state.badge;
   titleInput.value = state.title;
   footerInput.value = state.footer;
+  titleScaleRange.value = state.titleScale;
+  titleScaleVal.textContent = state.titleScale + "%";
 
   function syncActiveChips() {
     document.querySelectorAll("#presetRow .chip").forEach(b => {
@@ -567,12 +582,13 @@
       ctx.fillStyle = p.accent;
       ctx.fillRect(pad, 256, 72, 6);
 
-      const titleFont = "700 40px Pretendard, sans-serif";
+      const titleScale = state.titleScale / 100;
+      const titleFont = "700 " + Math.round(40 * titleScale) + "px Pretendard, sans-serif";
       const lines = wrapLines(state.title, panelW - pad * 2, titleFont);
       ctx.fillStyle = "#f8fafc";
       ctx.font = titleFont;
       lines.forEach((ln, idx) => {
-        ctx.fillText(ln, pad, 336 + idx * 56);
+        ctx.fillText(ln, pad, 336 + idx * 56 * titleScale);
       });
 
       ctx.fillStyle = "rgba(255,255,255,0.75)";
@@ -613,12 +629,13 @@
       ctx.font = "800 34px Pretendard, sans-serif";
       ctx.fillText(state.date || todayMMDD(), pad + 230, topY + 35);
 
-      const titleFont = "800 54px Pretendard, sans-serif";
+      const titleScale = state.titleScale / 100;
+      const titleFont = "800 " + Math.round(54 * titleScale) + "px Pretendard, sans-serif";
       const lines = wrapLines(state.title, W - pad * 2, titleFont).slice(0, 2);
       ctx.fillStyle = "#ffffff";
       ctx.font = titleFont;
       lines.forEach((ln, idx) => {
-        ctx.fillText(ln, pad, topY + 114 + idx * 70);
+        ctx.fillText(ln, pad, topY + 114 + idx * 70 * titleScale);
       });
 
       ctx.fillStyle = "rgba(255,255,255,0.82)";
@@ -679,6 +696,12 @@
   footerInput.addEventListener("input", () => {
     state.footer = footerInput.value;
     localStorage.setItem("thumb_footer", state.footer);
+    render();
+  });
+  titleScaleRange.addEventListener("input", () => {
+    state.titleScale = Number(titleScaleRange.value);
+    titleScaleVal.textContent = state.titleScale + "%";
+    localStorage.setItem("thumb_title_scale", String(state.titleScale));
     render();
   });
 
