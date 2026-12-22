@@ -247,6 +247,27 @@
     border-radius: 12px;
     background: var(--surface-2);
   }
+  .remove-photo-btn {
+    grid-column: 1 / -1;
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #dc2626;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .remove-photo-btn:active { transform: scale(0.98); }
+  @media (prefers-color-scheme: dark) {
+    .remove-photo-btn { color: #f87171; }
+  }
   .slider-item label {
     display: flex;
     justify-content: space-between;
@@ -317,13 +338,14 @@
       <input id="photoInput" type="file" accept="image/*">
       <div class="sliders" id="photoControls" style="display:none;">
         <div class="slider-item">
-          <label><span>사진 확대</span><span id="zoomVal">100%</span></label>
-          <input id="zoomRange" type="range" min="100" max="200" value="100">
+          <label><span>사진 크기 (축소/확대)</span><span id="zoomVal">100%</span></label>
+          <input id="zoomRange" type="range" min="50" max="200" step="5" value="100">
         </div>
         <div class="slider-item">
           <label><span>가로/세로 위치</span><span id="posVal">중앙</span></label>
           <input id="posRange" type="range" min="-100" max="100" value="0">
         </div>
+        <button type="button" class="remove-photo-btn" id="removePhotoBtn">사진 빼기</button>
       </div>
       <p class="hint">사진을 안 고른 상태에서도 저장돼요. 사진 파일을 이 화면에 끌어다 놓아도 들어가요. 인물 사진이 잘리면 아래 슬라이더로 위치를 맞춰 보세요.</p>
     </div>
@@ -518,16 +540,20 @@
     const scale = scaleBase * (state.zoom / 100);
     const sw = img.width * scale;
     const sh = img.height * scale;
-    const extraX = Math.max(0, sw - dw);
-    const extraY = Math.max(0, sh - dh);
     const offsetRatio = state.pos / 100;
-    const ox = dx - extraX / 2 - offsetRatio * (extraX / 2);
-    const oy = dy - extraY / 2 - offsetRatio * (extraY / 2);
+    const ox = sw >= dw
+      ? dx - (sw - dw) / 2 - offsetRatio * ((sw - dw) / 2)
+      : dx + (dw - sw) / 2;
+    const oy = sh >= dh
+      ? dy - (sh - dh) / 2 - offsetRatio * ((sh - dh) / 2)
+      : dy + (dh - sh) / 2;
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(dx, dy, dw, dh);
     ctx.clip();
+    ctx.fillStyle = "#e8edf5";
+    ctx.fillRect(dx, dy, dw, dh);
     ctx.drawImage(img, ox, oy, sw, sh);
     ctx.restore();
   }
@@ -771,6 +797,20 @@
     state.pos = Number(posRange.value);
     posVal.textContent = state.pos === 0 ? "중앙" : (state.pos > 0 ? "+" + state.pos : String(state.pos));
     render();
+  });
+
+  document.getElementById("removePhotoBtn").addEventListener("click", () => {
+    state.img = null;
+    state.zoom = 100;
+    state.pos = 0;
+    photoInput.value = "";
+    zoomRange.value = 100;
+    posRange.value = 0;
+    zoomVal.textContent = "100%";
+    posVal.textContent = "중앙";
+    photoControls.style.display = "none";
+    render();
+    showToast("사진을 뺐어요!");
   });
 
   saveBtn.addEventListener("click", () => {
