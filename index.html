@@ -111,7 +111,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       background: var(--card);
       border: 1px solid var(--border);
@@ -684,6 +684,56 @@
     .activity-when { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
     .activity-empty { font-size: 12.5px; color: var(--muted); padding: 4px 2px; }
 
+    /* 🟢 비서 상태 배지 (Star-Office-UI 스타일) */
+    .state-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 6px; }
+    .state-title { font-size: 12.5px; font-weight: 800; }
+    .state-title small { font-weight: 600; color: var(--muted); font-size: 11px; }
+    .state-reset { border: none; background: transparent; font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer; padding: 2px 4px; }
+    .state-reset:hover { color: var(--pink-dark); text-decoration: underline; }
+    .state-board { display: flex; flex-wrap: wrap; gap: 6px; }
+    .state-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 10px 5px 6px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card-soft);
+      font-family: inherit; font-size: 11.5px; font-weight: 800; color: var(--text);
+      line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .state-chip:hover { border-color: var(--pink); }
+    .state-chip:active { transform: scale(0.96); }
+    .state-chip.manual { border-color: var(--pink); background: #fdf0f2; }
+    .state-chip .avatar-img { width: 17px; height: 17px; }
+    .state-chip .state-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .state-chip .state-label { color: var(--muted); font-weight: 700; }
+    .hotspot .hs-state-dot {
+      position: absolute; right: 2px; bottom: 2px; width: 11px; height: 11px; border-radius: 50%;
+      border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); z-index: 3; pointer-events: none;
+    }
+    body.dark .state-chip.manual { background: #3a262a; }
+    body.dark .hotspot .hs-state-dot { border-color: #2b2620; }
+
+    /* 🗒️ 어제 메모 (Star-Office-UI 스타일) */
+    .yesterday-memo { margin-top: 12px; padding: 11px 12px; border: 1px dashed var(--border); border-radius: 14px; background: var(--card-soft); }
+    .yesterday-memo-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .yesterday-memo-title { font-size: 12.5px; font-weight: 800; }
+    .yesterday-memo-count { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .yesterday-memo-list { display: flex; flex-direction: column; gap: 4px; }
+    .ym-row { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+    .ym-row b { color: var(--text); font-weight: 800; white-space: nowrap; }
+    .ym-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ym-row.ym-people { font-size: 11px; }
+
+    /* 🔗 빠른 도구 바로가기 (Octop 스타일) */
+    .quick-tools { display: flex; flex-direction: column; gap: 6px; }
+    .quick-tool {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 12px; border-radius: 13px; border: 1px solid var(--border);
+      background: var(--card-soft); color: var(--text); text-decoration: none;
+      font-size: 12.5px; font-weight: 800;
+    }
+    .quick-tool:hover { border-color: var(--pink); }
+    .quick-tool small { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    body.dark .quick-tool { background: var(--card-soft); color: var(--text); }
+
     /* ⬇️ 새 메시지 안내 버튼 */
     .new-msg-btn {
       position: absolute;
@@ -834,7 +884,7 @@
         </div>
         <div class="map-viewport">
           <div class="map-stage" id="mapStage">
-            <img id="officeBgImg" src="./office-cyworld.png" alt="싸이월드 감성 도트 오피스" />
+            <img id="officeBgImg" src="./office-cyworld.webp" alt="싸이월드 감성 도트 오피스" />
             <svg id="mapOverlay" class="map-overlay hidden" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
             <div id="hotspots"></div>
           </div>
@@ -847,6 +897,13 @@
           </div>
           <button class="btn" id="bubbleToggleBtn">💬 말풍선 OFF</button>
         </div>
+
+        <!-- 🟢 Star-Office-UI 스타일: 비서별 상태 배지 (최근 활동 기준 자동 · 눌러서 변경) -->
+        <div class="state-head">
+          <span class="state-title">🟢 비서 상태 <small>· 최근 활동 기준 자동, 눌러서 바꿔요</small></span>
+          <button type="button" class="state-reset" id="stateResetBtn" title="직접 바꾼 상태를 지우고 최근 활동 기준으로 되돌려요">↺ 자동으로</button>
+        </div>
+        <div class="state-board" id="stateBoard" aria-label="비서 상태"></div>
 
         <div class="chips-row" id="chipsRow"></div>
       </section>
@@ -862,6 +919,8 @@
           <button class="btn" id="activityRefreshBtn" style="padding:6px 11px;font-size:12px;white-space:nowrap;">🔄 새로고침</button>
         </div>
         <div id="activityList" class="activity-list"><div class="activity-empty">불러오는 중…</div></div>
+        <!-- 🗒️ Star-Office-UI 스타일: 어제(또는 직전 활동일)의 핵심 활동 요약 -->
+        <div class="yesterday-memo" id="yesterdayMemo" style="display:none;"></div>
       </section>
 
       <!-- Star-Office-UI 스타일: 오늘의 본부 메모 -->
@@ -873,8 +932,21 @@
           </div>
           <button class="btn" id="shareMemoBtn" style="padding:6px 11px;font-size:12px;white-space:nowrap;">회의실 공유</button>
         </div>
-        <textarea id="dailyMemoInput" placeholder="예: 여행 1일차 저녁 식당 고르기" style="width:100%;min-height:76px;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-family:inherit;font-size:13.5px;background:var(--card-soft);resize:vertical;"></textarea>
+        <textarea id="dailyMemoInput" placeholder="예: 블로그 초안 주제 정리하기" style="width:100%;min-height:76px;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-family:inherit;font-size:13.5px;background:var(--card-soft);resize:vertical;"></textarea>
         <div id="memoSavedHint" style="font-size:11.5px;color:var(--green);margin-top:4px;min-height:16px;"></div>
+      </section>
+
+      <!-- 🔗 Octop 스타일: 빠른 도구 바로가기 -->
+      <section class="card">
+        <div style="margin-bottom:8px;">
+          <h3 style="margin:0;font-size:15.5px;font-weight:800;">🔗 빠른 도구</h3>
+          <div style="font-size:12px;color:var(--muted);">자주 쓰는 도구를 새 창으로 바로 열어요.</div>
+        </div>
+        <div class="quick-tools">
+          <a class="quick-tool" href="./thumb/" target="_blank" rel="noopener"><span>🖼️ 사무실 블로그 썸네일</span><small>열기 ↗</small></a>
+          <a class="quick-tool" href="https://aiagent1117-svg.github.io/sunny-daily/" target="_blank" rel="noopener noreferrer"><span>☀️ 써니 데일리</span><small>열기 ↗</small></a>
+          <a class="quick-tool" href="https://m.blog.naver.com/winstar147" target="_blank" rel="noopener noreferrer"><span>📔 써니의 작은기록방</span><small>열기 ↗</small></a>
+        </div>
       </section>
       </div>
       </div>
@@ -1064,6 +1136,23 @@
       { id: "인스팅트", name: "인스팅트", emoji: "🖤", color: "#4a4642", x: 42.0, y: 53.6, mx: 92.3, my: 60.2, role: "검증·비교", status: "분석 대기" }
     ];
 
+    // 🟢 비서 상태 (Star-Office-UI 스타일): 대기 · 글쓰기 · 리서치 · 실행 · 휴식
+    // 최근 활동 시각·내용으로 자동 정해지고, 상태 칩을 누르면 직접 바꿔 localStorage에 남아요.
+    const ASSISTANT_STATES = [
+      { key: "대기", color: "#9a8f82" },
+      { key: "글쓰기", color: "#d98218" },
+      { key: "리서치", color: "#4d8ee6" },
+      { key: "실행", color: "#22a063" },
+      { key: "휴식", color: "#c084d8" }
+    ];
+    let stateOverrides = {};
+    try {
+      const savedStates = JSON.parse(localStorage.getItem("sunny_assistant_states") || "{}");
+      if (savedStates && typeof savedStates === "object" && !Array.isArray(savedStates)) stateOverrides = savedStates;
+    } catch (e) { stateOverrides = {}; }
+    const lastAssistantMsg = {};
+    let lastStateSig = "";
+
     // 지니 아바타: 얼굴·상반신 정사각 크롭(320×320). 이미지를 바꾸면 ?v= 숫자를 올려 캐시를 비껴 갑니다.
     function avatarTag(a) {
       if (!a || !a.avatar) return "";
@@ -1159,7 +1248,7 @@
 
     function renderOfficeTheme() {
       const img = document.getElementById("officeBgImg");
-      img.src = officeTheme === "dot" ? "./office-cyworld.png" : "./office-modern-crew.png";
+      img.src = officeTheme === "dot" ? "./office-cyworld.webp" : "./office-modern-crew.webp";
       document.getElementById("modeDotBtn").classList.toggle("primary", officeTheme === "dot");
       document.getElementById("modeModernBtn").classList.toggle("primary", officeTheme === "modern");
       renderHotspots();
@@ -1180,13 +1269,13 @@
         hs.style.setProperty("--tag-lift", (a.tagLift || 0) + "px");
         hs.classList.toggle("edge-right", px > 80);
         hs.classList.toggle("edge-left", px < 20);
-        const shownStatus = a.status.length > 12 ? a.status.slice(0, 12) + "…" : a.status;
+        const st = stateOf(a);
         const tagLead = a.avatar
           ? avatarTag(a)
-          : `<span class="dot" style="background:${a.color}"></span>`;
-        hs.innerHTML = bubblesOn
-          ? `<div class="bubble-tag">${tagLead}${a.id} · ${shownStatus}</div>`
-          : "";
+          : `<span class="dot" style="background:${st.color}"></span>`;
+        hs.innerHTML =
+          `<span class="hs-state-dot" style="background:${st.color}" title="${st.key}"></span>` +
+          (bubblesOn ? `<div class="bubble-tag">${tagLead}${a.id} · ${st.key}</div>` : "");
         hs.onclick = () => openCmdModal(a);
         hotspots.appendChild(hs);
 
@@ -1196,7 +1285,45 @@
         c.onclick = () => openCmdModal(a);
         chips.appendChild(c);
       });
+      renderStateBoard();
       applyRelayOverlay();
+    }
+
+    // 🟢 상태 계산: 직접 고른 상태 > 최근 활동 기준 자동
+    function contentState(text, soft) {
+      const c = String(text || "");
+      if (/블로그|글쓰기|글 쓰|글쓴|초안|제목|본문|포스팅|작성|문구|썸네일|카피/i.test(c)) return "글쓰기";
+      if (/검색|리서치|조사|확인|자료|정보|비교|후기|뉴스|일정|정리|찾아|탐색/i.test(c)) return "리서치";
+      return soft ? "대기" : "실행";
+    }
+
+    function autoStateFor(id) {
+      const m = lastAssistantMsg[id];
+      const created = m ? Number(m.created_at) || 0 : 0;
+      if (!created) return "대기";
+      const age = Date.now() - created;
+      if (age > 24 * 60 * 60 * 1000) return "휴식";
+      if (age <= 10 * 60 * 1000) return contentState(m.content, false);
+      if (age <= 2 * 60 * 60 * 1000) return contentState(m.content, true);
+      return "대기";
+    }
+
+    function stateOf(a) {
+      const manual = stateOverrides[a.id];
+      const validManual = manual && ASSISTANT_STATES.some((s) => s.key === manual);
+      const key = validManual ? manual : autoStateFor(a.id);
+      return ASSISTANT_STATES.find((s) => s.key === key) || ASSISTANT_STATES[0];
+    }
+
+    function renderStateBoard() {
+      const board = document.getElementById("stateBoard");
+      if (!board) return;
+      board.innerHTML = ASSISTANTS.map((a) => {
+        const st = stateOf(a);
+        const manual = Boolean(stateOverrides[a.id]);
+        const lead = a.avatar ? avatarTag(a) : `<span class="dot" style="background:${a.color}"></span>`;
+        return `<button type="button" class="state-chip${manual ? " manual" : ""}" data-state-id="${escapeHtml(a.id)}" title="${escapeHtml(a.id)} · ${st.key}${manual ? " (직접 설정)" : " (최근 활동 기준 자동)"} · 눌러서 바꾸기">${lead}<span class="state-dot" style="background:${st.color}"></span><span>${escapeHtml(a.id)}</span><span class="state-label">${st.key}</span></button>`;
+      }).join("");
     }
 
     // 자리에서 고정 근무
@@ -1447,7 +1574,7 @@
 
     function openCmdModal(a) {
       document.getElementById("modalTitle").innerHTML = a.avatar ? `${avatarTag(a)} ${a.name}` : `${a.emoji} ${a.name}`;
-      document.getElementById("modalMeta").textContent = `${a.role} · "${a.status}"`;
+      document.getElementById("modalMeta").textContent = `${a.role} · 상태: ${stateOf(a).key}`;
       document.getElementById("modalText").value = `@${a.id} `;
       document.getElementById("modalBackdrop").classList.add("open");
     }
@@ -1563,6 +1690,7 @@
       ASSISTANTS.forEach((a) => {
         const hit = [...msgs].reverse().find((m) => (m.sender_name || "").includes(a.id));
         if (hit) {
+          lastAssistantMsg[a.id] = hit;
           const snippet = (hit.content || "").replace(/\s+/g, " ").trim().slice(0, 14);
           const next = snippet ? `${snippet}…` : "대화 참여 중";
           if (next !== a.status) {
@@ -2410,6 +2538,64 @@
       return ASSISTANTS.find((a) => a.id === id) || null;
     }
 
+    function dayKey(ms) {
+      const d = new Date(Number(ms) || 0);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function memoWhoName(m) {
+      if (m.sender_type === "owner") return "써니님";
+      const a = ASSISTANTS.find((x) => (m.sender_name || "").includes(x.id));
+      return a ? a.id : (m.sender_name || "비서");
+    }
+
+    // 🗒️ 어제 메모: 어제 기록이 있으면 '어제 메모', 없으면 가장 최근(직전 활동일) 날짜를 그대로 적어요.
+    function renderYesterdayMemo(msgs) {
+      const box = document.getElementById("yesterdayMemo");
+      if (!box) return;
+      const list = (msgs || []).filter((m) => Number(m.created_at) > 0);
+      if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+      const todayKey = dayKey(Date.now());
+      const yd = new Date(); yd.setHours(0, 0, 0, 0); yd.setDate(yd.getDate() - 1);
+      const yesterdayKey = dayKey(yd.getTime());
+      const groups = new Map();
+      list.forEach((m) => {
+        const k = dayKey(m.created_at);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(m);
+      });
+      const prevKeys = Array.from(groups.keys()).filter((k) => k < todayKey).sort();
+      const targetKey = groups.has(yesterdayKey) ? yesterdayKey : prevKeys[prevKeys.length - 1];
+      if (!targetKey) { box.style.display = "none"; box.innerHTML = ""; return; }
+      const rows = groups.get(targetKey).slice().sort((a, b) => Number(a.created_at) - Number(b.created_at));
+      const isYesterday = targetKey === yesterdayKey;
+      const td = new Date(Number(rows[0].created_at));
+      const dateLabel = `${td.getMonth() + 1}/${td.getDate()}`;
+      const todayCount = (groups.get(todayKey) || []).length;
+      const names = [];
+      rows.forEach((m) => { const n = memoWhoName(m); if (!names.includes(n)) names.push(n); });
+      const picks = [];
+      const seen = new Set();
+      for (let i = rows.length - 1; i >= 0 && picks.length < 3; i--) {
+        const m = rows[i];
+        const s = summarizeActivity(m);
+        if (seen.has(s)) continue;
+        seen.add(s);
+        picks.unshift({ who: memoWhoName(m), s });
+      }
+      const countLabel = (isYesterday ? `어제(${dateLabel})` : `직전 활동일 ${dateLabel}`) + ` · ${rows.length}건` + (todayCount ? ` · 오늘 ${todayCount}건` : "");
+      box.style.display = "";
+      box.innerHTML = `
+        <div class="yesterday-memo-head">
+          <span class="yesterday-memo-title">${isYesterday ? "🗒️ 어제 메모" : `🗒️ ${dateLabel} 활동 메모`}</span>
+          <span class="yesterday-memo-count">${countLabel}</span>
+        </div>
+        <div class="yesterday-memo-list">
+          ${picks.map((p) => `<div class="ym-row"><b>${escapeHtml(p.who)}</b><span>${escapeHtml(p.s)}</span></div>`).join("")}
+          <div class="ym-row ym-people"><span>참여: ${escapeHtml(names.join(" · "))}</span></div>
+        </div>`;
+    }
+
     function detectRelay(msgs) {
       const pairs = [];
       const seen = new Set();
@@ -2489,22 +2675,29 @@
       const box = document.getElementById("activityList");
       if (!officeKey) {
         if (box) box.innerHTML = '<div class="activity-empty">회의실 [🔑 키]를 연결하면 최근 활동이 표시돼요.</div>';
+        renderYesterdayMemo([]);
         relayState = { pairs: [], active: [] };
         applyRelayOverlay();
         return;
       }
       try {
-        const msgs = await fetchRecentMessages(12);
+        // 어제 메모까지 추리려고 최근 60개를 받아요 (활동 목록에는 최근 5개만 보여요)
+        const msgs = await fetchRecentMessages(60);
         const statusChanged = updateAssistantStatuses(msgs);
         renderActivityLog(msgs);
+        renderYesterdayMemo(msgs);
         const nextRelay = detectRelay(msgs);
         const relayKey = (s) => s.pairs.map((p) => p[0].id + ">" + p[1].id).join(",") + "|" + s.active.map((a) => a.id).join(",");
         const relayChanged = relayKey(nextRelay) !== relayKey(relayState);
         relayState = nextRelay;
-        if (statusChanged || relayChanged) renderHotspots();
+        const stateSig = ASSISTANTS.map((a) => stateOf(a).key).join(",");
+        const stateChanged = stateSig !== lastStateSig;
+        lastStateSig = stateSig;
+        if (statusChanged || relayChanged || stateChanged) renderHotspots();
         else applyRelayOverlay();
       } catch (e) {
         if (box) box.innerHTML = `<div class="activity-empty">활동을 불러오지 못했어요 (${escapeHtml(e.message)})</div>`;
+        renderYesterdayMemo([]);
       }
     }
 
@@ -2647,6 +2840,26 @@
       bubblesOn = !bubblesOn;
       e.target.textContent = bubblesOn ? "💬 말풍선 ON" : "💬 말풍선 OFF";
       renderHotspots();
+    };
+    // 🟢 상태 칩을 누를 때마다 다음 상태로 (대기 → 글쓰기 → 리서치 → 실행 → 휴식) 바뀌고 localStorage에 저장
+    document.getElementById("stateBoard").addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-state-id]") : null;
+      if (!btn) return;
+      const a = assistantById(btn.dataset.stateId);
+      if (!a) return;
+      const cur = stateOf(a).key;
+      const idx = ASSISTANT_STATES.findIndex((s) => s.key === cur);
+      const next = ASSISTANT_STATES[(idx + 1) % ASSISTANT_STATES.length];
+      stateOverrides[a.id] = next.key;
+      try { localStorage.setItem("sunny_assistant_states", JSON.stringify(stateOverrides)); } catch (err) {}
+      renderHotspots();
+      showToast(`🟢 ${a.id} 상태 → ${next.key}`);
+    });
+    document.getElementById("stateResetBtn").onclick = () => {
+      stateOverrides = {};
+      try { localStorage.removeItem("sunny_assistant_states"); } catch (err) {}
+      renderHotspots();
+      showToast("↺ 최근 활동 기준 상태로 돌아왔어요");
     };
     async function loadOwnerKeys() {
       const listEl = document.getElementById("ownerKeysList");
